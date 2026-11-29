@@ -103,6 +103,17 @@ class SessionClientTest extends TestCase
         }
     }
 
+    public function testSendsTheShoppersConsent(): void
+    {
+        $this->curl->expects($this->once())->method('post')->with(
+            $this->anything(),
+            '{"locale":"sr","milyAnalytics":"basic,location"}'
+        );
+        $this->respond(200, ['embedUrl' => self::EMBED_URL]);
+
+        $this->client->create('sr', null, 'basic,location');
+    }
+
     public function testFailsOnNetworkErrorOrTimeout(): void
     {
         $this->curl->method('post')->willThrowException(new \Exception('Operation timed out after 10000 ms'));

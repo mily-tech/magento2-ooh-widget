@@ -36,10 +36,11 @@ class SessionClient
      *
      * @param string $locale Widget language, e.g. `sr`
      * @param int|null $websiteId Website whose key to use; the current one when null
+     * @param string|null $milyAnalytics The shopper's consent, normalized by Consent; not sent when null
      * @return string
      * @throws SessionException
      */
-    public function create(string $locale, ?int $websiteId = null): string
+    public function create(string $locale, ?int $websiteId = null, ?string $milyAnalytics = null): string
     {
         $apiKey = $this->config->getApiKey($websiteId);
         if ($apiKey === '') {
@@ -51,11 +52,13 @@ class SessionClient
         $curl->addHeader('Authorization', 'Bearer ' . $apiKey);
         $curl->addHeader('Content-Type', 'application/json');
 
+        $body = ['locale' => $locale];
+        if ($milyAnalytics !== null) {
+            $body['milyAnalytics'] = $milyAnalytics;
+        }
+
         try {
-            $curl->post(
-                $this->config->getApiUrl($websiteId) . self::PATH,
-                $this->json->serialize(['locale' => $locale])
-            );
+            $curl->post($this->config->getApiUrl($websiteId) . self::PATH, $this->json->serialize($body));
         } catch (\Exception $e) {
             throw $this->fail('network_error', null);
         }

@@ -11,9 +11,10 @@ define([
     'uiComponent',
     'Magento_Checkout/js/model/quote',
     'Mily_OohWidget/js/model/pickup-point',
+    'Mily_OohWidget/js/consent',
     'mage/translate',
     'mage/cookies'
-], function ($, ko, Component, quote, pickupPoint, $t) {
+], function ($, ko, Component, quote, pickupPoint, consent, $t) {
     'use strict';
 
     var config = window.checkoutConfig.milyOoh || {},
@@ -79,6 +80,11 @@ define([
                 this.height(event.matches ? config.heightMobile : config.heightDesktop);
             }.bind(this));
             window.addEventListener('message', this.onMessage.bind(this));
+            window.addEventListener('mily-ooh:consent-changed', function () {
+                if (this.visible()) {
+                    this.mount();
+                }
+            }.bind(this));
             quote.shippingMethod.subscribe(this.onMethodChange, this);
             this.onMethodChange(quote.shippingMethod());
 
@@ -112,15 +118,20 @@ define([
          */
         mount: function () {
             var self = this,
-                sequence = this.unmount();
+                sequence = this.unmount(),
+                data = {'form_key': $.mage.cookies.get('form_key')},
+                milyAnalytics = consent();
 
+            if (typeof milyAnalytics === 'string') {
+                data.milyAnalytics = milyAnalytics;
+            }
             this.status('loading');
 
             $.ajax({
                 url: config.sessionUrl,
                 type: 'POST',
                 dataType: 'json',
-                data: {form_key: $.mage.cookies.get('form_key')},
+                data: data,
                 timeout: SESSION_TIMEOUT_MS
             }).done(function (data) {
                 if (sequence !== self.mountSequence) {

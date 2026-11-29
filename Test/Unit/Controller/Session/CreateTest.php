@@ -4,12 +4,14 @@ declare(strict_types=1);
 namespace Mily\OohWidget\Test\Unit\Controller\Session;
 
 use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Mily\OohWidget\Controller\Session\Create;
 use Mily\OohWidget\Model\Config;
+use Mily\OohWidget\Model\Consent;
 use Mily\OohWidget\Model\SessionClient;
 use Mily\OohWidget\Model\SessionException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -27,6 +29,9 @@ class CreateTest extends TestCase
 
     /** @var SessionClient&MockObject */
     private SessionClient $client;
+
+    /** @var RequestInterface&MockObject */
+    private RequestInterface $request;
 
     /** @var Create */
     private Create $controller;
@@ -53,8 +58,16 @@ class CreateTest extends TestCase
         $this->config = $this->createMock(Config::class);
         $this->config->method('getWidgetLocale')->with(3)->willReturn('sr');
         $this->client = $this->createMock(SessionClient::class);
+        $this->request = $this->createMock(RequestInterface::class);
 
-        $this->controller = new Create($jsonFactory, $storeManager, $this->config, $this->client);
+        $this->controller = new Create(
+            $jsonFactory,
+            $storeManager,
+            $this->config,
+            $this->client,
+            $this->request,
+            new Consent()
+        );
     }
 
     public function testIsPostOnly(): void
@@ -65,12 +78,23 @@ class CreateTest extends TestCase
     public function testAnswersTheEmbedUrlUncached(): void
     {
         $this->config->method('isEnabled')->with(2)->willReturn(true);
-        $this->client->expects($this->once())->method('create')->with('sr', 2)->willReturn('https://w.example/#s=t');
+        $this->client->expects($this->once())->method('create')->with('sr', 2, null)
+            ->willReturn('https://w.example/#s=t');
         $this->result->expects($this->once())->method('setData')->with(['embedUrl' => 'https://w.example/#s=t']);
         $this->result->expects($this->never())->method('setHttpResponseCode');
 
         $this->assertSame($this->result, $this->controller->execute());
         $this->assertSame('no-store', $this->headers['Cache-Control']);
+    }
+
+    public function testPassesTheNormalizedConsent(): void
+    {
+        $this->request->method('getParam')->with('milyAnalytics')->willReturn(' location,basic ');
+        $this->config->method('isEnabled')->willReturn(true);
+        $this->client->expects($this->once())->method('create')->with('sr', 2, 'basic,location')
+            ->willReturn('https://w.example/#s=t');
+
+        $this->controller->execute();
     }
 
     public function testAnswers503WhenTheSessionFails(): void
