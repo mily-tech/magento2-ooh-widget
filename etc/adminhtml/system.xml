@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="mily_ooh" translate="label" sortOrder="410"
+                 showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Mily pickup point widget</label>
+            <tab>sales</tab>
+            <resource>Mily_OohWidget::config</resource>
+            <group id="general" translate="label" sortOrder="10"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>General</label>
+                <field id="enabled" translate="label" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="api_key" translate="label comment" type="obscure" sortOrder="20"
+                       showInDefault="1" showInWebsite="1">
+                    <label>API key</label>
+                    <comment>From Mily: sk_test_… on staging, sk_live_… in production. Stored encrypted.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+                <field id="shipping_methods" translate="label comment" type="multiselect" sortOrder="30"
+                       showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Shipping methods</label>
+                    <comment>The widget shows when the shopper selects one of these.</comment>
+                    <source_model>Mily\OohWidget\Model\Config\Source\ShippingMethods</source_model>
+                    <can_be_empty>1</can_be_empty>
+                </field>
+                <field id="language" translate="label" type="select" sortOrder="40"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Widget language</label>
+                    <source_model>Mily\OohWidget\Model\Config\Source\Language</source_model>
+                </field>
+                <field id="height_desktop" translate="label comment" type="text" sortOrder="50"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Widget height on desktop</label>
+                    <comment>px, vh or %, e.g. 600px.</comment>
+                </field>
+                <field id="height_mobile" translate="label comment" type="text" sortOrder="60"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Widget height on a phone</label>
+                    <comment>px, vh or %, e.g. 85vh.</comment>
+                </field>
+            </group>
+            <group id="advanced" translate="label" sortOrder="20" showInDefault="1" showInWebsite="1">
+                <label>Advanced</label>
+                <field id="api_url" translate="label comment" type="text" sortOrder="10"
+                       showInDefault="1" showInWebsite="1">
+                    <label>API URL</label>
+                    <comment>Leave as it is unless Mily asks you to change it.</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

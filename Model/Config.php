@@ -1,0 +1,163 @@
+<?php
+declare(strict_types=1);
+
+namespace Mily\OohWidget\Model;
+
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Store\Model\ScopeInterface;
+
+/**
+ * The module's settings: Stores > Configuration > Sales > Mily pickup point widget.
+ */
+class Config
+{
+    public const XML_ENABLED = 'mily_ooh/general/enabled';
+    public const XML_API_KEY = 'mily_ooh/general/api_key';
+    public const XML_SHIPPING_METHODS = 'mily_ooh/general/shipping_methods';
+    public const XML_LANGUAGE = 'mily_ooh/general/language';
+    public const XML_HEIGHT_DESKTOP = 'mily_ooh/general/height_desktop';
+    public const XML_HEIGHT_MOBILE = 'mily_ooh/general/height_mobile';
+    public const XML_API_URL = 'mily_ooh/advanced/api_url';
+
+    private const DEFAULT_API_URL = 'https://api.app.milytech.com';
+    private const DEFAULT_HEIGHT_DESKTOP = '600px';
+    private const DEFAULT_HEIGHT_MOBILE = '85vh';
+
+    /**
+     * @param ScopeConfigInterface $scopeConfig
+     * @param LocaleMapper $localeMapper
+     */
+    public function __construct(
+        private readonly ScopeConfigInterface $scopeConfig,
+        private readonly LocaleMapper $localeMapper
+    ) {
+    }
+
+    /**
+     * Whether the widget is on for the website.
+     *
+     * @param int|null $websiteId
+     * @return bool
+     */
+    public function isEnabled(?int $websiteId = null): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::XML_ENABLED, ScopeInterface::SCOPE_WEBSITE, $websiteId);
+    }
+
+    /**
+     * The API key, or an empty string.
+     *
+     * Stored encrypted; the `backend_model` in config.xml makes Magento decrypt it on read.
+     *
+     * @param int|null $websiteId
+     * @return string
+     */
+    public function getApiKey(?int $websiteId = null): string
+    {
+        return $this->websiteValue(self::XML_API_KEY, $websiteId);
+    }
+
+    /**
+     * The widget API's base URL, without a trailing slash.
+     *
+     * @param int|null $websiteId
+     * @return string
+     */
+    public function getApiUrl(?int $websiteId = null): string
+    {
+        $url = rtrim($this->websiteValue(self::XML_API_URL, $websiteId), '/');
+
+        return $url === '' ? self::DEFAULT_API_URL : $url;
+    }
+
+    /**
+     * Shipping method codes (`carrier_method`) that show the widget.
+     *
+     * @param int|null $websiteId
+     * @return string[]
+     */
+    public function getShippingMethods(?int $websiteId = null): array
+    {
+        $codes = array_map('trim', explode(',', $this->websiteValue(self::XML_SHIPPING_METHODS, $websiteId)));
+
+        return array_values(array_filter($codes, static fn (string $code): bool => $code !== ''));
+    }
+
+    /**
+     * Widget language for the store view: the fixed one from the settings, else from its locale.
+     *
+     * @param int|null $storeId
+     * @return string
+     */
+    public function getWidgetLocale(?int $storeId = null): string
+    {
+        $language = (string)$this->scopeConfig->getValue(
+            self::XML_LANGUAGE,
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+        if ($language === 'sr' || $language === 'en') {
+            return $language;
+        }
+
+        $storeLocale = (string)$this->scopeConfig->getValue(
+            'general/locale/code',
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+
+        return $this->localeMapper->toWidgetLocale($storeLocale);
+    }
+
+    /**
+     * Iframe height on desktop, as a CSS length.
+     *
+     * @param int|null $websiteId
+     * @return string
+     */
+    public function getHeightDesktop(?int $websiteId = null): string
+    {
+        return $this->cssLength(
+            $this->websiteValue(self::XML_HEIGHT_DESKTOP, $websiteId),
+            self::DEFAULT_HEIGHT_DESKTOP
+        );
+    }
+
+    /**
+     * Iframe height on a phone, as a CSS length.
+     *
+     * @param int|null $websiteId
+     * @return string
+     */
+    public function getHeightMobile(?int $websiteId = null): string
+    {
+        return $this->cssLength(
+            $this->websiteValue(self::XML_HEIGHT_MOBILE, $websiteId),
+            self::DEFAULT_HEIGHT_MOBILE
+        );
+    }
+
+    /**
+     * A website-scope value as a trimmed string.
+     *
+     * @param string $path
+     * @param int|null $websiteId
+     * @return string
+     */
+    private function websiteValue(string $path, ?int $websiteId): string
+    {
+        return trim((string)$this->scopeConfig->getValue($path, ScopeInterface::SCOPE_WEBSITE, $websiteId));
+    }
+
+    /**
+     * The value when it is a plain px, vh or % length, else the default.
+     *
+     * @param string $value
+     * @param string $default
+     * @return string
+     */
+    private function cssLength(string $value, string $default): string
+    {
+        return preg_match('/^\d{1,4}(px|vh|%)$/', $value) ? $value : $default;
+    }
+}

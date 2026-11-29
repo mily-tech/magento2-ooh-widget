@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <mily_ooh>
+            <general>
+                <enabled>0</enabled>
+                <api_key backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
+                <language>store</language>
+                <height_desktop>600px</height_desktop>
+                <height_mobile>85vh</height_mobile>
+            </general>
+            <advanced>
+                <api_url>https://api.app.milytech.com</api_url>
+            </advanced>
+        </mily_ooh>
+    </default>
+</config>

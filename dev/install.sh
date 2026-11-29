@@ -28,6 +28,9 @@ bin/magento setup:install \
 
 bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth
 bin/magento deploy:mode:set developer
+# Plain admin URLs, so a page can be opened by its address.
+bin/magento config:set admin/security/use_form_key 0
 bin/magento setup:upgrade
 bin/magento cache:flush
 chown -R www-data:www-data /var/www/html
+su www-data -s /bin/sh /module/dev/configure.sh
