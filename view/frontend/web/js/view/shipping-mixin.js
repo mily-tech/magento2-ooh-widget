@@ -12,7 +12,7 @@ define([
             /** @inheritdoc */
             validateShippingInformation: function () {
                 if (pickupPoint.required() && !pickupPoint.point()) {
-                    this.errorValidationMessage($t('Please choose a pickup point.'));
+                    this.errorValidationMessage($t('Select pickup point'));
 
                     return false;
                 }

@@ -36,7 +36,7 @@ class PointValidator
     public function toColumns(?PointInterface $point): array
     {
         if ($point === null) {
-            throw new LocalizedException(__('Please choose a pickup point.'));
+            throw new LocalizedException(__('Select pickup point'));
         }
 
         $columns = [];
@@ -102,6 +102,6 @@ class PointValidator
      */
     private function invalid(): LocalizedException
     {
-        return new LocalizedException(__('The pickup point could not be saved. Please choose it again.'));
+        return new LocalizedException(__('The pickup point could not be saved. Select it again.'));
     }
 }
