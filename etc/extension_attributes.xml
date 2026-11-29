@@ -4,4 +4,7 @@
     <extension_attributes for="Magento\Checkout\Api\Data\ShippingInformationInterface">
         <attribute code="mily_ooh_point" type="Mily\OohWidget\Api\Data\PointInterface"/>
     </extension_attributes>
+    <extension_attributes for="Magento\Sales\Api\Data\OrderInterface">
+        <attribute code="mily_ooh_point" type="Mily\OohWidget\Api\Data\PointInterface"/>
+    </extension_attributes>
 </config>

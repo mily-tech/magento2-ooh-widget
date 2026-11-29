@@ -7,6 +7,10 @@
         <plugin name="mily_ooh_save_point" type="Mily\OohWidget\Plugin\ShippingInformationManagementPlugin"/>
     </type>
 
+    <type name="Magento\Sales\Api\OrderRepositoryInterface">
+        <plugin name="mily_ooh_order_point" type="Mily\OohWidget\Plugin\OrderRepositoryPlugin"/>
+    </type>
+
     <type name="Magento\Sales\Block\Order\Email\Items">
         <plugin name="mily_ooh_email_point" type="Mily\OohWidget\Plugin\EmailItemsPlugin"/>
     </type>
