@@ -7,7 +7,10 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Element\Template\Context;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
+use Mily\OohWidget\Api\Data\PointInterfaceFactory;
 use Mily\OohWidget\Block\PickupPoint;
+use Mily\OohWidget\Model\OrderPoint;
+use Mily\OohWidget\Model\Point;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
@@ -32,7 +35,18 @@ class PickupPointTest extends TestCase
         $repository = $this->createStub(OrderRepositoryInterface::class);
         $repository->method('get')->willReturn($loaded);
 
-        return new PickupPoint($this->createStub(Context::class), $repository, $registry, $blockData);
+        $pointFactory = $this->createStub(PointInterfaceFactory::class);
+        $pointFactory->method('create')->willReturnCallback(
+            static fn (array $arguments): Point => new Point($arguments['data'])
+        );
+
+        return new PickupPoint(
+            $this->createStub(Context::class),
+            $repository,
+            $registry,
+            new OrderPoint($pointFactory),
+            $blockData
+        );
     }
 
     public function testReadsThePointFromTheOrder(): void
