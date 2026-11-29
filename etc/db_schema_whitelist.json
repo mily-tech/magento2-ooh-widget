@@ -11,5 +11,18 @@
             "mily_point_pay_by_cash": true,
             "mily_point_pay_by_card": true
         }
+    },
+    "sales_order": {
+        "column": {
+            "mily_point_id": true,
+            "mily_point_carrier": true,
+            "mily_point_name": true,
+            "mily_point_address": true,
+            "mily_point_town": true,
+            "mily_point_town_id": true,
+            "mily_point_kind": true,
+            "mily_point_pay_by_cash": true,
+            "mily_point_pay_by_card": true
+        }
     }
 }

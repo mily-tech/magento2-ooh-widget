@@ -7,6 +7,13 @@
         <plugin name="mily_ooh_save_point" type="Mily\OohWidget\Plugin\ShippingInformationManagementPlugin"/>
     </type>
 
+    <type name="Magento\Sales\Block\Order\Email\Items">
+        <plugin name="mily_ooh_email_point" type="Mily\OohWidget\Plugin\EmailItemsPlugin"/>
+    </type>
+    <type name="Magento\Sales\Block\Order\Email\Shipment\Items">
+        <plugin name="mily_ooh_email_point" type="Mily\OohWidget\Plugin\EmailItemsPlugin"/>
+    </type>
+
     <!-- Keeps the API key out of app:config:dump, so it never lands in a shop's config.php. -->
     <type name="Magento\Config\Model\Config\TypePool">
         <arguments>

@@ -1,0 +1,23 @@
+<?php
+/**
+ * The order's pickup point: admin order view, customer order view and order emails.
+ *
+ * @var \Mily\OohWidget\Block\PickupPoint $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$point = $block->getPoint();
+?>
+<?php if ($point !== null): ?>
+    <div class="mily-ooh-order-point">
+        <p>
+            <strong><?= $escaper->escapeHtml(__('Pickup point')) ?></strong><br>
+            <?php if ($point['name'] !== ''): ?>
+                <?= $escaper->escapeHtml($point['name']) ?><br>
+            <?php endif ?>
+            <?php if ($point['address'] !== ''): ?>
+                <?= $escaper->escapeHtml($point['address']) ?><br>
+            <?php endif ?>
+            <?= $escaper->escapeHtml(__('Carrier: %1, point ID: %2', $point['carrier'], $point['id'])) ?>
+        </p>
+    </div>
+<?php endif ?>

@@ -13,9 +13,6 @@ if [ ! -f bin/magento ]; then
   rm -rf /tmp/magento
 fi
 
-composer config repositories.mily path /module
-composer require --no-interaction 'mily/module-ooh-widget:*@dev'
-
 bin/magento setup:install \
   --base-url="$BASE_URL" \
   --db-host=db --db-name=magento --db-user=magento --db-password=magento \
@@ -32,6 +29,10 @@ bin/magento module:enable Mily_OohWidgetDev
 bin/magento deploy:mode:set developer
 # Plain admin URLs, so a page can be opened by its address.
 bin/magento config:set admin/security/use_form_key 0
+# Emails go to the mail container.
+bin/magento config:set system/smtp/transport smtp
+bin/magento config:set system/smtp/host mail
+bin/magento config:set system/smtp/port 1025
 bin/magento setup:upgrade
 bin/magento cache:flush
 chown -R www-data:www-data /var/www/html

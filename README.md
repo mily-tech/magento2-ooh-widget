@@ -5,8 +5,9 @@ saves the point the shopper chose on the order.
 
 ## Development
 
-A local Mage-OS shop in Docker, with this module installed from `/module` through a Composer
-path repository.
+A local Mage-OS shop in Docker. This repository is mounted into its `app/code/Mily/OohWidget`, so
+edits apply at once; shops install the package into `vendor/` with Composer instead. Emails the
+shop sends land in Mailpit at http://localhost:8025.
 
 ```bash
 cp dev/.env.example dev/.env
