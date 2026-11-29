@@ -1,0 +1,50 @@
+# Local Magento (Mage-OS) for developing and testing the module.
+# The module is mounted at /module and installed through a Composer path repository.
+name: mily-magento
+
+services:
+  db:
+    image: mariadb:10.6
+    environment:
+      MARIADB_DATABASE: magento
+      MARIADB_USER: magento
+      MARIADB_PASSWORD: magento
+      MARIADB_ROOT_PASSWORD: magento
+    volumes:
+      - db:/var/lib/mysql
+
+  opensearch:
+    # 2.19.3 bundles a JDK that runs on Apple M4; 2.19.1 crashes there.
+    image: opensearchproject/opensearch:2.19.3
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - opensearch:/usr/share/opensearch/data
+
+  php:
+    build: php
+    env_file: .env
+    volumes:
+      - magento:/var/www/html
+      - ..:/module
+    depends_on: [db, opensearch]
+
+  web:
+    image: nginx:1.27
+    # Retries until install.sh has put Magento's nginx.conf.sample in place.
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - magento:/var/www/html
+      - ..:/module:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [php]
+
+volumes:
+  db:
+  opensearch:
+  magento:

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Runs inside the dev php container, where Magento is at /var/www/html. -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="/var/www/html/vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="/var/www/html/dev/tests/unit/framework/bootstrap.php"
+         colors="true">
+    <testsuites>
+        <testsuite name="Mily_OohWidget">
+            <directory>Test/Unit</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>
