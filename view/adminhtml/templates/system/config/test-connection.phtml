@@ -1,0 +1,13 @@
+<?php
+/**
+ * @var \Mily\OohWidget\Block\Adminhtml\System\Config\TestConnection $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$init = ['Mily_OohWidget/js/test-connection' => ['url' => $block->getTestUrl()]];
+?>
+<button type="button" class="action-default"
+        data-mage-init="<?= $escaper->escapeHtmlAttr(json_encode($init)) ?>">
+    <span><?= $escaper->escapeHtml(__('Test connection')) ?></span>
+</button>
+<p class="note mily-ooh-test-result" role="status"></p>
+<p class="note"><?= $escaper->escapeHtml(__('Uses the saved settings: save the config first.')) ?></p>

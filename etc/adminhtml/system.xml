@@ -21,6 +21,11 @@
                     <comment>From Mily: sk_test_… on staging, sk_live_… in production. Stored encrypted.</comment>
                     <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
                 </field>
+                <field id="test_connection" translate="label" type="button" sortOrder="25"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Test the key</label>
+                    <frontend_model>Mily\OohWidget\Block\Adminhtml\System\Config\TestConnection</frontend_model>
+                </field>
                 <field id="shipping_methods" translate="label comment" type="multiselect" sortOrder="30"
                        showInDefault="1" showInWebsite="1" canRestore="1">
                     <label>Shipping methods</label>
