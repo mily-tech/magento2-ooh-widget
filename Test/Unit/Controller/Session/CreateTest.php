@@ -1,0 +1,100 @@
+<?php
+declare(strict_types=1);
+
+namespace Mily\OohWidget\Test\Unit\Controller\Session;
+
+use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\Framework\Controller\Result\Json;
+use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Store\Api\Data\StoreInterface;
+use Magento\Store\Model\StoreManagerInterface;
+use Mily\OohWidget\Controller\Session\Create;
+use Mily\OohWidget\Model\Config;
+use Mily\OohWidget\Model\SessionClient;
+use Mily\OohWidget\Model\SessionException;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+
+#[AllowMockObjectsWithoutExpectations]
+class CreateTest extends TestCase
+{
+    /** @var Json&MockObject */
+    private Json $result;
+
+    /** @var Config&MockObject */
+    private Config $config;
+
+    /** @var SessionClient&MockObject */
+    private SessionClient $client;
+
+    /** @var Create */
+    private Create $controller;
+
+    /** @var array<string, string> */
+    private array $headers = [];
+
+    protected function setUp(): void
+    {
+        $this->result = $this->createMock(Json::class);
+        $this->result->method('setHeader')->willReturnCallback(function (string $name, string $value) {
+            $this->headers[$name] = $value;
+            return $this->result;
+        });
+        $jsonFactory = $this->createMock(JsonFactory::class);
+        $jsonFactory->method('create')->willReturn($this->result);
+
+        $store = $this->createMock(StoreInterface::class);
+        $store->method('getId')->willReturn(3);
+        $store->method('getWebsiteId')->willReturn(2);
+        $storeManager = $this->createMock(StoreManagerInterface::class);
+        $storeManager->method('getStore')->willReturn($store);
+
+        $this->config = $this->createMock(Config::class);
+        $this->config->method('getWidgetLocale')->with(3)->willReturn('sr');
+        $this->client = $this->createMock(SessionClient::class);
+
+        $this->controller = new Create($jsonFactory, $storeManager, $this->config, $this->client);
+    }
+
+    public function testIsPostOnly(): void
+    {
+        $this->assertInstanceOf(HttpPostActionInterface::class, $this->controller);
+    }
+
+    public function testAnswersTheEmbedUrlUncached(): void
+    {
+        $this->config->method('isEnabled')->with(2)->willReturn(true);
+        $this->client->expects($this->once())->method('create')->with('sr', 2)->willReturn('https://w.example/#s=t');
+        $this->result->expects($this->once())->method('setData')->with(['embedUrl' => 'https://w.example/#s=t']);
+        $this->result->expects($this->never())->method('setHttpResponseCode');
+
+        $this->assertSame($this->result, $this->controller->execute());
+        $this->assertSame('no-store', $this->headers['Cache-Control']);
+    }
+
+    public function testAnswers503WhenTheSessionFails(): void
+    {
+        $this->config->method('isEnabled')->willReturn(true);
+        $this->client->method('create')->willThrowException(new SessionException('invalid_api_key'));
+        $this->expectUnavailable();
+
+        $this->controller->execute();
+        $this->assertSame('no-store', $this->headers['Cache-Control']);
+    }
+
+    public function testAnswers503WhenDisabledAndCallsNothing(): void
+    {
+        $this->config->method('isEnabled')->willReturn(false);
+        $this->client->expects($this->never())->method('create');
+        $this->expectUnavailable();
+
+        $this->controller->execute();
+    }
+
+    private function expectUnavailable(): void
+    {
+        $this->result->expects($this->once())->method('setHttpResponseCode')->with(503);
+        $this->result->expects($this->once())->method('setData')->with(['error' => 'unavailable']);
+    }
+}
