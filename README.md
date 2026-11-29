@@ -1,7 +1,113 @@
 # Mily OOH Checkout Widget for Magento 2
 
-Shows the Mily pickup point widget (parcel lockers and parcel shops) in the Magento checkout and
-saves the point the shopper chose on the order.
+Shows the Mily pickup point widget (parcel lockers and parcel shops) in the Magento checkout, for
+the shipping methods you choose, and saves the point the shopper picks on the order.
+
+The module does what Mily's developer integration guide asks of a shop: your server opens a widget
+session with your API key, the checkout shows the widget, and the chosen point is kept. It sets no
+price, adds no shipping method and leaves the shopper's address alone; what you do with the point
+(shipping label, carrier integration, ERP) is yours.
+
+## Requirements
+
+- Magento Open Source or Adobe Commerce 2.4.7 or later, or Mage-OS, with the standard (Luma)
+  checkout. A Hyvä theme with the Luma checkout works; Hyvä Checkout, PWA Studio and headless
+  storefronts are not supported.
+- From Mily: an API key (`sk_test_…` for staging, `sk_live_…` for production), and your checkout
+  domains, staging included, registered with Mily.
+- Your server can reach `https://api.app.milytech.com` over HTTPS.
+
+## Install
+
+```bash
+composer require mily/module-ooh-widget
+bin/magento module:enable Mily_OohWidget
+bin/magento setup:upgrade
+bin/magento setup:di:compile
+bin/magento setup:static-content:deploy
+bin/magento cache:flush
+```
+
+## Configure
+
+Stores → Configuration → Sales → Mily pickup point widget, per website:
+
+| Setting | |
+|---|---|
+| Enabled | Yes |
+| API key | Your key from Mily, stored encrypted. Save, then **Test connection**. |
+| Shipping methods | Your shipping methods that should show the widget, e.g. your parcel locker rate |
+| Widget language | From the store locale (Serbian → `sr`, else `en`), or fixed |
+| Widget height | Desktop (default `600px`) and phone (default `85vh`) |
+| Advanced → API URL | Leave as it is unless Mily asks you to change it |
+
+The key can also be set from the command line, e.g. in a deploy script:
+
+```bash
+bin/magento config:set --scope=websites --scope-code=base mily_ooh/general/api_key sk_live_…
+```
+
+## What the shopper sees
+
+When the shopper selects one of the configured shipping methods, the widget opens under the
+shipping methods. "Next" stays blocked until they pick a point. If the widget cannot load, it hides
+and asks the shopper to choose another delivery method.
+
+## Where the point is
+
+On the quote and the order, in `mily_point_id`, `mily_point_carrier`, `mily_point_name`,
+`mily_point_address`, `mily_point_town`, `mily_point_town_id`, `mily_point_kind`
+(`parcel_locker` or `parcel_shop`), `mily_point_pay_by_cash` and `mily_point_pay_by_card`. A point
+is identified by carrier and ID together. It shows in:
+
+- the admin order view and the customer's and guest's order view;
+- the order confirmation and shipment emails, under the items, with no template change;
+- REST, `GET /V1/orders/:id` and `GET /V1/orders`, as `extension_attributes.mily_ooh_point`.
+
+## Cookie consent
+
+Mily's analytics follow the shopper's choice in your cookie banner. By default the module sends
+no consent, and the widget then sends only strictly necessary events. To pass it, add a RequireJS
+mixin in your theme or module:
+
+```js
+// requirejs-config.js
+var config = {
+    config: {
+        mixins: {
+            'Mily_OohWidget/js/consent': {'Vendor_Module/js/mily-consent-mixin': true}
+        }
+    }
+};
+```
+
+```js
+// Vendor_Module/js/mily-consent-mixin.js
+define(['mage/utils/wrapper'], function (wrapper) {
+    'use strict';
+
+    return function (consent) {
+        return wrapper.wrap(consent, function () {
+            // Return 'basic', 'basic,location' or 'denied' from your cookie banner.
+            return 'basic';
+        });
+    };
+});
+```
+
+When the shopper changes their choice, dispatch `window.dispatchEvent(new Event('mily-ooh:consent-changed'))`
+and the widget reloads with it.
+
+## Troubleshooting
+
+| Problem | Check |
+|---|---|
+| The widget area stays blank | Your domain is not registered with Mily, or a custom CSP blocks `https://ooh-widget.milytech.com` in `frame-src` |
+| "Pickup points cannot be loaded right now" | Test connection in the settings; `var/log/system.log` has the error code (never the key) |
+| The widget does not open | The selected method is not in Shipping methods, or Enabled is No for the website |
+| Changes do not show | `bin/magento cache:flush`; in production mode also `setup:static-content:deploy` |
+
+Questions: support@milytech.com.
 
 ## Development
 
@@ -10,21 +116,24 @@ edits apply at once; shops install the package into `vendor/` with Composer inst
 shop sends land in Mailpit at http://localhost:8025.
 
 ```bash
-cp dev/.env.example dev/.env
+cp dev/.env.example dev/.env   # add MILY_API_KEY, a test key for Mily's dev API
 docker compose -f dev/docker-compose.yml up -d --build
 docker compose -f dev/docker-compose.yml exec php sh /module/dev/install.sh
 ```
 
-The shop runs at http://localhost:8080, the admin at http://localhost:8080/admin with the
-credentials from `dev/.env`.
-
-Run `bin/magento` as `www-data` (`exec -u www-data`), or the files it writes lock the shop out
-of its own cache.
+The shop runs at http://localhost:8080, the admin at http://localhost:8080/admin, with the
+credentials from `dev/.env`. Run `bin/magento` as `www-data` (`exec -u www-data`), or the files it
+writes lock the shop out of its own cache. `dev/install.sh` and `dev/install-hyva.sh` describe how
+to run other Mage-OS releases and Hyvä as separate stacks.
 
 Checks:
 
 ```bash
-docker compose -f dev/docker-compose.yml exec -u www-data php bin/magento module:status Mily_OohWidget
-docker compose -f dev/docker-compose.yml exec php vendor/bin/phpcs --standard=Magento2 --extensions=php,phtml --ignore=/module/dev,/module/vendor /module
 docker compose -f dev/docker-compose.yml exec php vendor/bin/phpunit -c /module/phpunit.xml.dist
+docker compose -f dev/docker-compose.yml exec php vendor/bin/phpcs --standard=Magento2 --extensions=php,phtml,xml,less --ignore=/module/dev,/module/vendor /module
+docker compose -f dev/docker-compose.yml exec -u www-data php php /module/dev/check-session.php
 ```
+
+## License
+
+[OSL-3.0](LICENSE)
