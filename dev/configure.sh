@@ -7,6 +7,7 @@ set -eu
 cd /var/www/html
 
 bin/magento config:set mily_ooh/general/enabled 1
+bin/magento config:set mily_ooh/general/shipping_methods flatrate_flatrate
 bin/magento config:set mily_ooh/advanced/api_url "${MILY_API_URL:-https://api.example.com}"
 
 if [ -n "${MILY_API_KEY:-}" ]; then

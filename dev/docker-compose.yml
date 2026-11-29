@@ -30,6 +30,7 @@ services:
     volumes:
       - magento:/var/www/html
       - ..:/module
+      - ./app-code/Mily/OohWidgetDev:/var/www/html/app/code/Mily/OohWidgetDev
     depends_on: [db, opensearch]
 
   web:

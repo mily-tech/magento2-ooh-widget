@@ -1,0 +1,54 @@
+<?php
+declare(strict_types=1);
+
+namespace Mily\OohWidget\Test\Unit\Model;
+
+use Magento\Framework\UrlInterface;
+use Magento\Store\Api\Data\StoreInterface;
+use Magento\Store\Model\StoreManagerInterface;
+use Mily\OohWidget\Model\CheckoutConfigProvider;
+use Mily\OohWidget\Model\Config;
+use PHPUnit\Framework\TestCase;
+
+class CheckoutConfigProviderTest extends TestCase
+{
+    private function provider(bool $enabled): CheckoutConfigProvider
+    {
+        $store = $this->createStub(StoreInterface::class);
+        $store->method('getWebsiteId')->willReturn(2);
+        $storeManager = $this->createStub(StoreManagerInterface::class);
+        $storeManager->method('getStore')->willReturn($store);
+
+        $config = $this->createStub(Config::class);
+        $config->method('isEnabled')->willReturn($enabled);
+        $config->method('getShippingMethods')->willReturn(['flatrate_flatrate']);
+        $config->method('getHeightDesktop')->willReturn('600px');
+        $config->method('getHeightMobile')->willReturn('85vh');
+
+        $url = $this->createStub(UrlInterface::class);
+        $url->method('getUrl')->willReturn('https://shop.example/mily_ooh/session/create/');
+
+        return new CheckoutConfigProvider($config, $storeManager, $url);
+    }
+
+    public function testGivesTheCheckoutWhatTheWidgetNeeds(): void
+    {
+        $this->assertSame(
+            [
+                'milyOoh' => [
+                    'enabled' => true,
+                    'shippingMethods' => ['flatrate_flatrate'],
+                    'heightDesktop' => '600px',
+                    'heightMobile' => '85vh',
+                    'sessionUrl' => 'https://shop.example/mily_ooh/session/create/',
+                ],
+            ],
+            $this->provider(true)->getConfig()
+        );
+    }
+
+    public function testGivesOnlyTheSwitchWhenDisabled(): void
+    {
+        $this->assertSame(['milyOoh' => ['enabled' => false]], $this->provider(false)->getConfig());
+    }
+}

@@ -1,0 +1,26 @@
+<div class="mily-ooh-pickup-point" data-bind="visible: visible">
+    <!-- ko if: status() === 'loading' -->
+    <div class="mily-ooh-pickup-point__loading" data-bind="i18n: 'Loading pickup points…'"></div>
+    <!-- /ko -->
+
+    <!-- ko if: iframeSrc() -->
+    <iframe class="mily-ooh-pickup-point__frame"
+            allow="geolocation"
+            data-bind="attr: {src: iframeSrc, title: getIframeTitle()},
+                       style: {height: height},
+                       afterRender: setIframe.bind($data)"></iframe>
+    <!-- /ko -->
+
+    <!-- ko if: point() -->
+    <div class="mily-ooh-pickup-point__selected">
+        <strong data-bind="i18n: 'Selected pickup point:'"></strong>
+        <span data-bind="text: pointLabel"></span>
+    </div>
+    <!-- /ko -->
+
+    <!-- ko if: status() === 'unavailable' -->
+    <div class="message warning">
+        <span data-bind="i18n: 'Pickup points are not available right now. Please choose another delivery method.'"></span>
+    </div>
+    <!-- /ko -->
+</div>

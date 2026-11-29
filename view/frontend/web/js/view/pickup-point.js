@@ -1,0 +1,211 @@
+/**
+ * Shows the Mily pickup point widget under the shipping methods when the shopper selects one of
+ * the configured methods, and keeps the point they pick.
+ *
+ * Follows the widget's integration rules: every mount starts with no point, messages are trusted
+ * only from the widget's own iframe and origin, token-expired mounts again, unavailable hides it.
+ */
+define([
+    'jquery',
+    'ko',
+    'uiComponent',
+    'Magento_Checkout/js/model/quote',
+    'mage/translate',
+    'mage/cookies'
+], function ($, ko, Component, quote, $t) {
+    'use strict';
+
+    var config = window.checkoutConfig.milyOoh || {},
+        SESSION_TIMEOUT_MS = 15000,
+        PHONE_QUERY = '(max-width: 767px)';
+
+    /**
+     * @param {Object|null} method
+     * @return {String|null}
+     */
+    function methodCode(method) {
+        return method ? method.carrier_code + '_' + method.method_code : null;
+    }
+
+    /**
+     * The fields the shop keeps, picked by hand from the message.
+     *
+     * @param {Object} message
+     * @return {Object}
+     */
+    function pickPoint(message) {
+        return {
+            id: message.id,
+            carrier: message.carrier,
+            name: String(message.name || ''),
+            address: String(message.address || ''),
+            town: String(message.town || ''),
+            townId: typeof message.townId === 'string' ? message.townId : null,
+            kind: String(message.kind || ''),
+            payByCash: message.payByCash === true,
+            payByCard: message.payByCard === true
+        };
+    }
+
+    return Component.extend({
+        defaults: {
+            template: 'Mily_OohWidget/pickup-point'
+        },
+
+        /** @inheritdoc */
+        initialize: function () {
+            var phone = window.matchMedia(PHONE_QUERY);
+
+            this._super();
+
+            this.visible = ko.observable(false);
+            this.status = ko.observable('idle'); // idle, loading, ready, unavailable
+            this.iframeSrc = ko.observable('');
+            this.point = ko.observable(null);
+            this.height = ko.observable(phone.matches ? config.heightMobile : config.heightDesktop);
+            this.pointLabel = ko.pureComputed(function () {
+                var point = this.point();
+
+                return point ? [point.name, point.address, point.town].filter(Boolean).join(', ') : '';
+            }, this);
+
+            this.iframe = null;
+            this.widgetOrigin = null;
+            this.mountSequence = 0;
+            this.currentMethod = null;
+
+            phone.addEventListener('change', function (event) {
+                this.height(event.matches ? config.heightMobile : config.heightDesktop);
+            }.bind(this));
+            window.addEventListener('message', this.onMessage.bind(this));
+            quote.shippingMethod.subscribe(this.onMethodChange, this);
+            this.onMethodChange(quote.shippingMethod());
+
+            return this;
+        },
+
+        /**
+         * Mounts the widget for a configured method, unmounts it for any other.
+         *
+         * @param {Object|null} method
+         */
+        onMethodChange: function (method) {
+            var code = methodCode(method),
+                show = config.enabled === true && code !== null && config.shippingMethods.indexOf(code) !== -1;
+
+            if (code === this.currentMethod) {
+                return;
+            }
+            this.currentMethod = code;
+            this.visible(show);
+
+            if (show) {
+                this.mount();
+            } else {
+                this.unmount();
+            }
+        },
+
+        /**
+         * Loads the widget with a new session. Clears the point first.
+         */
+        mount: function () {
+            var self = this,
+                sequence = this.unmount();
+
+            this.status('loading');
+
+            $.ajax({
+                url: config.sessionUrl,
+                type: 'POST',
+                dataType: 'json',
+                data: {form_key: $.mage.cookies.get('form_key')},
+                timeout: SESSION_TIMEOUT_MS
+            }).done(function (data) {
+                if (sequence !== self.mountSequence) {
+                    return;
+                }
+                if (!data || typeof data.embedUrl !== 'string') {
+                    self.markUnavailable();
+
+                    return;
+                }
+                self.widgetOrigin = new URL(data.embedUrl).origin;
+                self.iframeSrc(data.embedUrl);
+                self.status('ready');
+            }).fail(function () {
+                if (sequence === self.mountSequence) {
+                    self.markUnavailable();
+                }
+            });
+        },
+
+        /**
+         * Removes the widget and the point; a session request still running is ignored.
+         *
+         * @return {Number} the new mount sequence
+         */
+        unmount: function () {
+            this.mountSequence += 1;
+            this.iframeSrc('');
+            this.iframe = null;
+            this.widgetOrigin = null;
+            this.point(null);
+            this.status('idle');
+
+            return this.mountSequence;
+        },
+
+        /**
+         * The widget cannot be used: hide it and let the shopper choose another method.
+         */
+        markUnavailable: function () {
+            this.unmount();
+            this.status('unavailable');
+        },
+
+        /**
+         * @param {HTMLIFrameElement} element
+         */
+        setIframe: function (element) {
+            this.iframe = element;
+        },
+
+        /**
+         * @param {MessageEvent} event
+         */
+        onMessage: function (event) {
+            var message = event.data;
+
+            if (!this.widgetOrigin || event.origin !== this.widgetOrigin ||
+                !this.iframe || event.source !== this.iframe.contentWindow ||
+                !message || typeof message !== 'object'
+            ) {
+                return;
+            }
+
+            switch (message.type) {
+                case 'mily:point-selected':
+                    if (typeof message.id === 'string' && typeof message.carrier === 'string') {
+                        this.point(pickPoint(message));
+                    }
+                    break;
+
+                case 'mily:token-expired':
+                    this.mount();
+                    break;
+
+                case 'mily:unavailable':
+                    this.markUnavailable();
+                    break;
+            }
+        },
+
+        /**
+         * @return {String}
+         */
+        getIframeTitle: function () {
+            return $t('Pickup point selection');
+        }
+    });
+});

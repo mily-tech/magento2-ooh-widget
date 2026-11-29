@@ -27,6 +27,8 @@ bin/magento setup:install \
   --cleanup-database
 
 bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth
+# Dev-only module from dev/app-code: allows Mily's dev widget in the checkout's CSP.
+bin/magento module:enable Mily_OohWidgetDev
 bin/magento deploy:mode:set developer
 # Plain admin URLs, so a page can be opened by its address.
 bin/magento config:set admin/security/use_form_key 0
@@ -34,3 +36,4 @@ bin/magento setup:upgrade
 bin/magento cache:flush
 chown -R www-data:www-data /var/www/html
 su www-data -s /bin/sh /module/dev/configure.sh
+su www-data -s /bin/sh -c "php /module/dev/seed-product.php && bin/magento indexer:reindex"

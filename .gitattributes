@@ -1,0 +1,5 @@
+# Local development files stay out of the Composer package shops install.
+/dev export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/phpunit.xml.dist export-ignore
