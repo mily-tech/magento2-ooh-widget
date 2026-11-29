@@ -116,7 +116,7 @@ edits apply at once; shops install the package into `vendor/` with Composer inst
 shop sends land in Mailpit at http://localhost:8025.
 
 ```bash
-cp dev/.env.example dev/.env   # add MILY_API_KEY, a test key for Mily's dev API
+cp dev/.env.example dev/.env   # add Mily's test API URL, widget host and test key
 docker compose -f dev/docker-compose.yml up -d --build
 docker compose -f dev/docker-compose.yml exec php sh /module/dev/install.sh
 ```

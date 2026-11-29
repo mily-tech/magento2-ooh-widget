@@ -1,5 +1,7 @@
 <?xml version="1.0"?>
-<!-- Local development only, never shipped: lets the checkout frame Mily's dev widget. -->
+<!-- Local development only, never shipped: lets the checkout frame Mily's test widget
+     (MILY_WIDGET_ORIGIN in dev/.env; configure.sh writes etc/csp_whitelist.xml) and holds a sample
+     consent mixin. -->
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
     <module name="Mily_OohWidgetDev">
