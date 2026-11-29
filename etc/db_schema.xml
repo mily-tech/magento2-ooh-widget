@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!-- The chosen pickup point, on the quote. -->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="quote">
+        <column xsi:type="varchar" name="mily_point_id" length="64" nullable="true"
+                comment="Mily pickup point: carrier's point ID"/>
+        <column xsi:type="varchar" name="mily_point_carrier" length="64" nullable="true"
+                comment="Mily pickup point: carrier"/>
+        <column xsi:type="varchar" name="mily_point_name" length="255" nullable="true"
+                comment="Mily pickup point: name"/>
+        <column xsi:type="varchar" name="mily_point_address" length="255" nullable="true"
+                comment="Mily pickup point: address"/>
+        <column xsi:type="varchar" name="mily_point_town" length="128" nullable="true"
+                comment="Mily pickup point: town"/>
+        <column xsi:type="varchar" name="mily_point_town_id" length="64" nullable="true"
+                comment="Mily pickup point: carrier's town ID"/>
+        <column xsi:type="varchar" name="mily_point_kind" length="32" nullable="true"
+                comment="Mily pickup point: parcel_locker or parcel_shop"/>
+        <column xsi:type="smallint" name="mily_point_pay_by_cash" unsigned="true" nullable="true"
+                comment="Mily pickup point: cash accepted"/>
+        <column xsi:type="smallint" name="mily_point_pay_by_card" unsigned="true" nullable="true"
+                comment="Mily pickup point: card accepted"/>
+    </table>
+</schema>

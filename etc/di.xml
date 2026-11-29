@@ -1,6 +1,12 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Mily\OohWidget\Api\Data\PointInterface" type="Mily\OohWidget\Model\Point"/>
+
+    <type name="Magento\Checkout\Model\ShippingInformationManagement">
+        <plugin name="mily_ooh_save_point" type="Mily\OohWidget\Plugin\ShippingInformationManagementPlugin"/>
+    </type>
+
     <!-- Keeps the API key out of app:config:dump, so it never lands in a shop's config.php. -->
     <type name="Magento\Config\Model\Config\TypePool">
         <arguments>

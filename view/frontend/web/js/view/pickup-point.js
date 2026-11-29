@@ -10,9 +10,10 @@ define([
     'ko',
     'uiComponent',
     'Magento_Checkout/js/model/quote',
+    'Mily_OohWidget/js/model/pickup-point',
     'mage/translate',
     'mage/cookies'
-], function ($, ko, Component, quote, $t) {
+], function ($, ko, Component, quote, pickupPoint, $t) {
     'use strict';
 
     var config = window.checkoutConfig.milyOoh || {},
@@ -58,10 +59,10 @@ define([
 
             this._super();
 
-            this.visible = ko.observable(false);
+            this.visible = pickupPoint.required;
             this.status = ko.observable('idle'); // idle, loading, ready, unavailable
             this.iframeSrc = ko.observable('');
-            this.point = ko.observable(null);
+            this.point = pickupPoint.point;
             this.height = ko.observable(phone.matches ? config.heightMobile : config.heightDesktop);
             this.pointLabel = ko.pureComputed(function () {
                 var point = this.point();
