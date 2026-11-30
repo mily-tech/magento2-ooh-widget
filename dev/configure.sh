@@ -14,32 +14,16 @@ bin/magento config:set carriers/freeshipping/active 1
 if [ -n "${MILY_API_URL:-}" ]; then
   bin/magento config:set mily_ooh/advanced/api_url "$MILY_API_URL"
 fi
+# The test widget host joins the checkout's CSP through this setting.
+if [ -n "${MILY_WIDGET_ORIGIN:-}" ]; then
+  bin/magento config:set mily_ooh/advanced/widget_url "$MILY_WIDGET_ORIGIN"
+fi
 
 if [ -n "${MILY_API_KEY:-}" ]; then
   bin/magento config:set mily_ooh/general/api_key "$MILY_API_KEY" > /dev/null
   echo "API key set."
 else
   echo "MILY_API_KEY is empty in dev/.env: no key set."
-fi
-
-# The test widget host joins the checkout's CSP through the dev module; the file is not committed.
-whitelist=/module/dev/app-code/Mily/OohWidgetDev/etc/csp_whitelist.xml
-if [ -n "${MILY_WIDGET_ORIGIN:-}" ]; then
-  cat > "$whitelist" <<XML
-<?xml version="1.0"?>
-<csp_whitelist xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-               xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Csp:etc/csp_whitelist.xsd">
-    <policies>
-        <policy id="frame-src">
-            <values>
-                <value id="mily-ooh-widget-test" type="host">$MILY_WIDGET_ORIGIN</value>
-            </values>
-        </policy>
-    </policies>
-</csp_whitelist>
-XML
-else
-  rm -f "$whitelist"
 fi
 
 bin/magento cache:flush > /dev/null

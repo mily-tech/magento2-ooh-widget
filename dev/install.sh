@@ -32,7 +32,7 @@ bin/magento setup:install \
 # Admin without two-factor sign-in. Older Mage-OS releases have no PasskeyAuth.
 bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth \
   || bin/magento module:disable Magento_TwoFactorAuth
-# Dev-only module from dev/app-code: allows Mily's dev widget in the checkout's CSP.
+# Dev-only module from dev/app-code: a sample consent mixin.
 bin/magento module:enable Mily_OohWidgetDev
 bin/magento deploy:mode:set developer
 # Plain admin URLs, so a page can be opened by its address.

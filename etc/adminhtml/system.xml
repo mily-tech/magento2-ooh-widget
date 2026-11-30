@@ -56,6 +56,11 @@
                     <label>API URL</label>
                     <comment>Leave as it is unless Mily asks you to change it.</comment>
                 </field>
+                <field id="widget_url" translate="label comment" type="text" sortOrder="20"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Widget URL</label>
+                    <comment>Loads in the checkout's iframe. Change it with the API URL when Mily asks.</comment>
+                </field>
             </group>
         </section>
     </system>

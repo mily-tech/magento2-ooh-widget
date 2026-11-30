@@ -36,3 +36,5 @@ Enabled,Uključeno
 Advanced,Napredno
 "API URL","API URL"
 "Leave as it is unless Mily asks you to change it.","Ne menjajte osim ako Mily to ne zatraži."
+"Widget URL","URL widgeta"
+"Loads in the checkout's iframe. Change it with the API URL when Mily asks.","Učitava se u iframe-u checkout-a. Menjajte ga zajedno sa API URL-om kada Mily to zatraži."

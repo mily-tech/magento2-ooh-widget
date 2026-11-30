@@ -36,3 +36,5 @@ Enabled,Enabled
 Advanced,Advanced
 "API URL","API URL"
 "Leave as it is unless Mily asks you to change it.","Leave as it is unless Mily asks you to change it."
+"Widget URL","Widget URL"
+"Loads in the checkout's iframe. Change it with the API URL when Mily asks.","Loads in the checkout's iframe. Change it with the API URL when Mily asks."

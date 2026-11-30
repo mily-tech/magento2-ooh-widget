@@ -18,8 +18,10 @@ class Config
     public const XML_HEIGHT_DESKTOP = 'mily_ooh/general/height_desktop';
     public const XML_HEIGHT_MOBILE = 'mily_ooh/general/height_mobile';
     public const XML_API_URL = 'mily_ooh/advanced/api_url';
+    public const XML_WIDGET_URL = 'mily_ooh/advanced/widget_url';
 
     private const DEFAULT_API_URL = 'https://api.app.milytech.com';
+    private const DEFAULT_WIDGET_ORIGIN = 'https://ooh-widget.milytech.com';
     private const DEFAULT_HEIGHT_DESKTOP = '600px';
     private const DEFAULT_HEIGHT_MOBILE = '85vh';
 
@@ -68,6 +70,23 @@ class Config
         $url = rtrim($this->websiteValue(self::XML_API_URL, $websiteId), '/');
 
         return $url === '' ? self::DEFAULT_API_URL : $url;
+    }
+
+    /**
+     * The widget's origin, which the checkout's CSP lets load in an iframe.
+     *
+     * An `https://` origin (host and optional port) from the settings, else production's.
+     *
+     * @param int|null $websiteId
+     * @return string
+     */
+    public function getWidgetOrigin(?int $websiteId = null): string
+    {
+        $url = $this->websiteValue(self::XML_WIDGET_URL, $websiteId);
+
+        return preg_match('#^(https://[a-z0-9.-]+(?::\d{1,5})?)(?:/\S*)?$#i', $url, $match)
+            ? $match[1]
+            : self::DEFAULT_WIDGET_ORIGIN;
     }
 
     /**

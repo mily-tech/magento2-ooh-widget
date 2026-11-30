@@ -39,7 +39,7 @@ Stores → Configuration → Sales → Mily pickup point widget, per website:
 | Shipping methods | Your shipping methods that should show the widget, e.g. your parcel locker rate |
 | Widget language | From the store locale (Serbian → `sr`, else `en`), or fixed |
 | Widget height | Desktop (default `600px`) and phone (default `85vh`) |
-| Advanced → API URL | Leave as it is unless Mily asks you to change it |
+| Advanced → API URL, Widget URL | Leave as they are unless Mily asks you to change them; the checkout's CSP allows the Widget URL in `frame-src` |
 
 The key can also be set from the command line, e.g. in a deploy script:
 
@@ -102,7 +102,7 @@ and the widget reloads with it.
 
 | Problem | Check |
 |---|---|
-| The widget area stays blank | Your domain is not registered with Mily, or a custom CSP blocks `https://ooh-widget.milytech.com` in `frame-src` |
+| The widget area stays blank | Your domain is not registered with Mily, or a custom CSP blocks the Widget URL (`https://ooh-widget.milytech.com`) in `frame-src` |
 | "Pickup points cannot be loaded right now" | Test connection in the settings; `var/log/system.log` has the error code (never the key) |
 | The widget does not open | The selected method is not in Shipping methods, or Enabled is No for the website |
 | Changes do not show | `bin/magento cache:flush`; in production mode also `setup:static-content:deploy` |

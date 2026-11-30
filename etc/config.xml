@@ -12,6 +12,7 @@
             </general>
             <advanced>
                 <api_url>https://api.app.milytech.com</api_url>
+                <widget_url>https://ooh-widget.milytech.com</widget_url>
             </advanced>
         </mily_ooh>
     </default>

@@ -18,6 +18,14 @@
         <plugin name="mily_ooh_email_point" type="Mily\OohWidget\Plugin\EmailItemsPlugin"/>
     </type>
 
+    <type name="Magento\Csp\Model\CompositePolicyCollector">
+        <arguments>
+            <argument name="collectors" xsi:type="array">
+                <item name="mily_ooh_widget" xsi:type="object">Mily\OohWidget\Model\WidgetCspCollector</item>
+            </argument>
+        </arguments>
+    </type>
+
     <!-- Keeps the API key out of app:config:dump, so it never lands in a shop's config.php. -->
     <type name="Magento\Config\Model\Config\TypePool">
         <arguments>
