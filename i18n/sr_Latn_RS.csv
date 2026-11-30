@@ -16,6 +16,7 @@
 "Loading pickup points…","Mesta preuzimanja se učitavaju…"
 "Selected pickup point:","Izabrano mesto preuzimanja:"
 "Pickup points cannot be loaded right now. Choose another delivery method.","Mesta preuzimanja trenutno ne mogu da se učitaju. Izaberi drugi način dostave."
+"Pickup points cannot be loaded right now. Your selected pickup point is kept.","Mesta preuzimanja trenutno ne mogu da se učitaju. Izabrano mesto preuzimanja ostaje."
 Testing…,Provera…
 "No answer.","Nema odgovora."
 "The test could not run. Reload the page and try again.","Provera nije uspela. Osvežite stranicu i pokušajte ponovo."
