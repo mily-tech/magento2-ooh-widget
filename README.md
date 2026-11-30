@@ -20,7 +20,7 @@ price, adds no shipping method and leaves the shopper's address alone; what you 
 ## Install
 
 ```bash
-composer require mily/module-ooh-widget
+composer require mily/magento2-ooh-widget
 bin/magento module:enable Mily_OohWidget
 bin/magento setup:upgrade
 bin/magento setup:di:compile

@@ -1,5 +1,5 @@
 {
-    "name": "mily/module-ooh-widget",
+    "name": "mily/magento2-ooh-widget",
     "description": "Mily OOH Checkout Widget for Magento 2: parcel locker and parcel shop selection in the checkout.",
     "type": "magento2-module",
     "license": "OSL-3.0",
