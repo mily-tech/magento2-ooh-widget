@@ -3,10 +3,13 @@ declare(strict_types=1);
 
 namespace Mily\OohWidget\Test\Unit\Controller\Session;
 
+use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Quote\Model\Quote;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Mily\OohWidget\Controller\Session\Create;
@@ -15,6 +18,7 @@ use Mily\OohWidget\Model\Consent;
 use Mily\OohWidget\Model\SessionClient;
 use Mily\OohWidget\Model\SessionException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -33,6 +37,18 @@ class CreateTest extends TestCase
     /** @var RequestInterface&MockObject */
     private RequestInterface $request;
 
+    /** @var Quote&MockObject */
+    private Quote $quote;
+
+    /** @var CheckoutSession&MockObject */
+    private CheckoutSession $checkoutSession;
+
+    /** @var JsonFactory&MockObject */
+    private JsonFactory $jsonFactory;
+
+    /** @var StoreManagerInterface&MockObject */
+    private StoreManagerInterface $storeManager;
+
     /** @var Create */
     private Create $controller;
 
@@ -46,28 +62,43 @@ class CreateTest extends TestCase
             $this->headers[$name] = $value;
             return $this->result;
         });
-        $jsonFactory = $this->createMock(JsonFactory::class);
-        $jsonFactory->method('create')->willReturn($this->result);
+        $this->jsonFactory = $this->createMock(JsonFactory::class);
+        $this->jsonFactory->method('create')->willReturn($this->result);
 
         $store = $this->createMock(StoreInterface::class);
         $store->method('getId')->willReturn(3);
         $store->method('getWebsiteId')->willReturn(2);
-        $storeManager = $this->createMock(StoreManagerInterface::class);
-        $storeManager->method('getStore')->willReturn($store);
+        $this->storeManager = $this->createMock(StoreManagerInterface::class);
+        $this->storeManager->method('getStore')->willReturn($store);
 
         $this->config = $this->createMock(Config::class);
         $this->config->method('getWidgetLocale')->with(3)->willReturn('sr');
         $this->client = $this->createMock(SessionClient::class);
         $this->request = $this->createMock(RequestInterface::class);
+        $this->quote = $this->createMock(Quote::class);
+        $this->checkoutSession = $this->createMock(CheckoutSession::class);
+        $this->checkoutSession->method('getQuote')->willReturn($this->quote);
 
-        $this->controller = new Create(
-            $jsonFactory,
-            $storeManager,
+        $this->controller = $this->createController();
+    }
+
+    private function createController(): Create
+    {
+        return new Create(
+            $this->jsonFactory,
+            $this->storeManager,
             $this->config,
             $this->client,
             $this->request,
-            new Consent()
+            new Consent(),
+            $this->checkoutSession
         );
+    }
+
+    private function givenACart(): void
+    {
+        $this->quote->method('getId')->willReturn(7);
+        $this->quote->method('getItemsCount')->willReturn(1);
     }
 
     public function testIsPostOnly(): void
@@ -77,6 +108,7 @@ class CreateTest extends TestCase
 
     public function testAnswersTheEmbedUrlUncached(): void
     {
+        $this->givenACart();
         $this->config->method('isEnabled')->with(2)->willReturn(true);
         $this->client->expects($this->once())->method('create')->with('sr', 2, null)
             ->willReturn('https://w.example/#s=t');
@@ -89,6 +121,7 @@ class CreateTest extends TestCase
 
     public function testPassesTheNormalizedConsent(): void
     {
+        $this->givenACart();
         $this->request->method('getParam')->with('milyAnalytics')->willReturn(' location,basic ');
         $this->config->method('isEnabled')->willReturn(true);
         $this->client->expects($this->once())->method('create')->with('sr', 2, 'basic,location')
@@ -99,6 +132,7 @@ class CreateTest extends TestCase
 
     public function testAnswers503WhenTheSessionFails(): void
     {
+        $this->givenACart();
         $this->config->method('isEnabled')->willReturn(true);
         $this->client->method('create')->willThrowException(new SessionException('invalid_api_key'));
         $this->expectUnavailable();
@@ -114,6 +148,44 @@ class CreateTest extends TestCase
         $this->expectUnavailable();
 
         $this->controller->execute();
+    }
+
+    /**
+     * @param int|null $quoteId
+     * @param int $itemsCount
+     */
+    #[DataProvider('noCartProvider')]
+    public function testAnswers503WithoutACartAndCallsNothing(?int $quoteId, int $itemsCount): void
+    {
+        $this->quote->method('getId')->willReturn($quoteId);
+        $this->quote->method('getItemsCount')->willReturn($itemsCount);
+        $this->config->method('isEnabled')->willReturn(true);
+        $this->client->expects($this->never())->method('create');
+        $this->expectUnavailable();
+
+        $this->controller->execute();
+    }
+
+    /**
+     * @return array<string, array{int|null, int}>
+     */
+    public static function noCartProvider(): array
+    {
+        return [
+            'no quote' => [null, 0],
+            'empty quote' => [7, 0],
+        ];
+    }
+
+    public function testAnswers503WhenTheCartCannotBeLoaded(): void
+    {
+        $this->checkoutSession = $this->createMock(CheckoutSession::class);
+        $this->checkoutSession->method('getQuote')->willThrowException(new NoSuchEntityException());
+        $this->config->method('isEnabled')->willReturn(true);
+        $this->client->expects($this->never())->method('create');
+        $this->expectUnavailable();
+
+        $this->createController()->execute();
     }
 
     private function expectUnavailable(): void

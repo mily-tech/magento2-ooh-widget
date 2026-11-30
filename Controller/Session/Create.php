@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 namespace Mily\OohWidget\Controller\Session;
 
+use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Store\Model\StoreManagerInterface;
 use Mily\OohWidget\Model\Config;
 use Mily\OohWidget\Model\Consent;
@@ -17,7 +19,8 @@ use Mily\OohWidget\Model\SessionException;
  * POST /mily_ooh/session/create: a widget session for the checkout.
  *
  * Answers { embedUrl }, or 503 { error: "unavailable" }. Never cached: the URL carries the session token.
- * Magento checks the form key on every frontend POST.
+ * Magento checks the form key on every frontend POST. Only a shopper with items in the cart gets a
+ * session, so the endpoint cannot be used to spend the shop's request limit at Mily.
  */
 class Create implements HttpPostActionInterface
 {
@@ -28,6 +31,7 @@ class Create implements HttpPostActionInterface
      * @param SessionClient $sessionClient
      * @param RequestInterface $request
      * @param Consent $consent
+     * @param CheckoutSession $checkoutSession
      */
     public function __construct(
         private readonly JsonFactory $jsonFactory,
@@ -35,7 +39,8 @@ class Create implements HttpPostActionInterface
         private readonly Config $config,
         private readonly SessionClient $sessionClient,
         private readonly RequestInterface $request,
-        private readonly Consent $consent
+        private readonly Consent $consent,
+        private readonly CheckoutSession $checkoutSession
     ) {
     }
 
@@ -50,7 +55,7 @@ class Create implements HttpPostActionInterface
         $store = $this->storeManager->getStore();
         $websiteId = (int)$store->getWebsiteId();
 
-        if (!$this->config->isEnabled($websiteId)) {
+        if (!$this->config->isEnabled($websiteId) || !$this->hasCart()) {
             return $this->unavailable($result);
         }
 
@@ -67,6 +72,22 @@ class Create implements HttpPostActionInterface
         $result->setData(['embedUrl' => $embedUrl]);
 
         return $result;
+    }
+
+    /**
+     * Whether the shopper has a cart with items.
+     *
+     * @return bool
+     */
+    private function hasCart(): bool
+    {
+        try {
+            $quote = $this->checkoutSession->getQuote();
+        } catch (LocalizedException $e) {
+            return false;
+        }
+
+        return $quote->getId() && (int)$quote->getItemsCount() > 0;
     }
 
     /**
