@@ -41,10 +41,11 @@ Stores → Configuration → Sales → Mily pickup point widget, per website:
 | Widget height | Desktop (default `600px`) and phone (default `85vh`) |
 | Advanced → API URL, Widget URL | Leave as they are unless Mily asks you to change them; the checkout's CSP allows the Widget URL in `frame-src` |
 
-The key can also be set from the command line, e.g. in a deploy script:
+The key can also be set from the command line, e.g. in a deploy script. Read it from your secret
+store, so it stays out of the script and the shell history:
 
 ```bash
-bin/magento config:set --scope=websites --scope-code=base mily_ooh/general/api_key sk_live_…
+bin/magento config:set --scope=websites --scope-code=base mily_ooh/general/api_key "$MILY_API_KEY"
 ```
 
 ## What the shopper sees
@@ -88,8 +89,13 @@ define(['mage/utils/wrapper'], function (wrapper) {
 
     return function (consent) {
         return wrapper.wrap(consent, function () {
-            // Return 'basic', 'basic,location' or 'denied' from your cookie banner.
-            return 'basic';
+            // Your code: the shopper's choice from your cookie banner, here Cookiebot.
+            // Return nothing when there is no choice to read.
+            if (!window.Cookiebot || !window.Cookiebot.consent) {
+                return undefined;
+            }
+
+            return window.Cookiebot.consent.statistics ? 'basic' : 'denied';
         });
     };
 });
