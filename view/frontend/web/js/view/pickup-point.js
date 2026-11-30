@@ -3,7 +3,8 @@
  * the configured methods, and keeps the point they pick.
  *
  * Follows the widget's integration rules: every mount starts with no point, messages are trusted
- * only from the widget's own iframe and origin, token-expired mounts again, unavailable hides it.
+ * only from the widget's own iframe and origin, token-expired mounts again, unavailable hides it
+ * and keeps a point already selected.
  */
 define([
     'jquery',
@@ -61,7 +62,7 @@ define([
             this._super();
 
             this.visible = pickupPoint.required;
-            this.status = ko.observable('idle'); // idle, loading, ready, unavailable
+            this.status = ko.observable('idle'); // idle, loading, ready, unavailable, point-kept
             this.iframeSrc = ko.observable('');
             this.point = pickupPoint.point;
             this.height = ko.observable(phone.matches ? config.heightMobile : config.heightDesktop);
@@ -153,27 +154,35 @@ define([
         },
 
         /**
-         * Removes the widget and the point; a session request still running is ignored.
+         * Removes the widget and, unless told to keep it, the point; a session request still
+         * running is ignored.
          *
+         * @param {Boolean} [keepPoint]
          * @return {Number} the new mount sequence
          */
-        unmount: function () {
+        unmount: function (keepPoint) {
             this.mountSequence += 1;
             this.iframeSrc('');
             this.iframe = null;
             this.widgetOrigin = null;
-            this.point(null);
+
+            if (!keepPoint) {
+                this.point(null);
+            }
             this.status('idle');
 
             return this.mountSequence;
         },
 
         /**
-         * The widget cannot be used: hide it and let the shopper choose another method.
+         * The widget cannot be used: hide it. A point already selected stays valid when the
+         * widget says so; without one the shopper chooses another method.
+         *
+         * @param {Boolean} [keepPoint]
          */
-        markUnavailable: function () {
-            this.unmount();
-            this.status('unavailable');
+        markUnavailable: function (keepPoint) {
+            this.unmount(keepPoint);
+            this.status(this.point() ? 'point-kept' : 'unavailable');
         },
 
         /**
@@ -208,7 +217,7 @@ define([
                     break;
 
                 case 'mily:unavailable':
-                    this.markUnavailable();
+                    this.markUnavailable(true);
                     break;
             }
         },

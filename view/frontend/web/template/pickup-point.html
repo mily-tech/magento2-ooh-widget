@@ -18,6 +18,12 @@
     </div>
     <!-- /ko -->
 
+    <!-- ko if: status() === 'point-kept' -->
+    <div class="message notice">
+        <span data-bind="i18n: 'Pickup points cannot be loaded right now. Your selected pickup point is kept.'"></span>
+    </div>
+    <!-- /ko -->
+
     <!-- ko if: status() === 'unavailable' -->
     <div class="message warning">
         <span data-bind="i18n: 'Pickup points cannot be loaded right now. Choose another delivery method.'"></span>

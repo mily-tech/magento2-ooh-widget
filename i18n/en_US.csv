@@ -16,6 +16,7 @@
 "Loading pickup points…","Loading pickup points…"
 "Selected pickup point:","Selected pickup point:"
 "Pickup points cannot be loaded right now. Choose another delivery method.","Pickup points cannot be loaded right now. Choose another delivery method."
+"Pickup points cannot be loaded right now. Your selected pickup point is kept.","Pickup points cannot be loaded right now. Your selected pickup point is kept."
 Testing…,Testing…
 "No answer.","No answer."
 "The test could not run. Reload the page and try again.","The test could not run. Reload the page and try again."
