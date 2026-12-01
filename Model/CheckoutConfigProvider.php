@@ -38,6 +38,7 @@ class CheckoutConfigProvider implements ConfigProviderInterface
             'milyOoh' => [
                 'enabled' => true,
                 'shippingMethods' => $this->config->getShippingMethods($websiteId),
+                'display' => $this->config->getDesktopDisplay($websiteId),
                 'heightDesktop' => $this->config->getHeightDesktop($websiteId),
                 'heightMobile' => $this->config->getHeightMobile($websiteId),
                 'sessionUrl' => $this->url->getUrl('mily_ooh/session/create'),

@@ -43,6 +43,14 @@ class ConfigTest extends TestCase
         );
     }
 
+    public function testTheWidgetShowsInTheCheckoutUnlessTheShopPicksAWindow(): void
+    {
+        $this->assertSame('window', $this->config([Config::XML_DESKTOP_DISPLAY => 'window'])->getDesktopDisplay());
+        $this->assertSame('inline', $this->config([Config::XML_DESKTOP_DISPLAY => 'inline'])->getDesktopDisplay());
+        $this->assertSame('inline', $this->config([Config::XML_DESKTOP_DISPLAY => 'popup'])->getDesktopDisplay());
+        $this->assertSame('inline', $this->config([])->getDesktopDisplay());
+    }
+
     public function testReturnsTheKeyMagentoAlreadyDecrypted(): void
     {
         $this->assertSame('sk_test_abc', $this->config([Config::XML_API_KEY => ' sk_test_abc '])->getApiKey());

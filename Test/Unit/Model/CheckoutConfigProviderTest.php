@@ -22,6 +22,7 @@ class CheckoutConfigProviderTest extends TestCase
         $config = $this->createStub(Config::class);
         $config->method('isEnabled')->willReturn($enabled);
         $config->method('getShippingMethods')->willReturn(['flatrate_flatrate']);
+        $config->method('getDesktopDisplay')->willReturn('window');
         $config->method('getHeightDesktop')->willReturn('600px');
         $config->method('getHeightMobile')->willReturn('85vh');
         $config->method('getCashPaymentMethods')->willReturn(['cashondelivery']);
@@ -41,6 +42,7 @@ class CheckoutConfigProviderTest extends TestCase
                 'milyOoh' => [
                     'enabled' => true,
                     'shippingMethods' => ['flatrate_flatrate'],
+                    'display' => 'window',
                     'heightDesktop' => '600px',
                     'heightMobile' => '85vh',
                     'sessionUrl' => 'https://shop.example/mily_ooh/session/create/',

@@ -18,6 +18,7 @@ class Config
     public const XML_CASH_ON_DELIVERY_RULE = 'mily_ooh/general/cash_on_delivery_rule';
     public const XML_CASH_PAYMENT_METHODS = 'mily_ooh/general/cash_payment_methods';
     public const XML_LANGUAGE = 'mily_ooh/general/language';
+    public const XML_DESKTOP_DISPLAY = 'mily_ooh/general/desktop_display';
     public const XML_HEIGHT_DESKTOP = 'mily_ooh/general/height_desktop';
     public const XML_HEIGHT_MOBILE = 'mily_ooh/general/height_mobile';
     public const XML_API_URL = 'mily_ooh/advanced/api_url';
@@ -30,6 +31,10 @@ class Config
     /** Cash on delivery rules: hidden for a point that takes neither cash nor card, or no cash. */
     public const RULE_NEITHER = 'neither';
     public const RULE_NO_CASH = 'no_cash';
+
+    /** Where the widget shows on a desktop: in the checkout, or in a window opened from a button. */
+    public const DISPLAY_INLINE = 'inline';
+    public const DISPLAY_WINDOW = 'window';
 
     private const DEFAULT_API_URL = 'https://api.app.milytech.com';
     private const DEFAULT_WIDGET_ORIGIN = 'https://ooh-widget.milytech.com';
@@ -179,6 +184,19 @@ class Config
         );
 
         return $this->localeMapper->toWidgetLocale($storeLocale);
+    }
+
+    /**
+     * Where the widget shows on a desktop; a phone always shows it in the checkout.
+     *
+     * @param int|null $websiteId
+     * @return string DISPLAY_INLINE or DISPLAY_WINDOW
+     */
+    public function getDesktopDisplay(?int $websiteId = null): string
+    {
+        return $this->websiteValue(self::XML_DESKTOP_DISPLAY, $websiteId) === self::DISPLAY_WINDOW
+            ? self::DISPLAY_WINDOW
+            : self::DISPLAY_INLINE;
     }
 
     /**
