@@ -3,17 +3,16 @@ declare(strict_types=1);
 
 namespace Mily\OohWidget\Controller\Session;
 
-use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
-use Magento\Framework\Exception\LocalizedException;
 use Magento\Store\Model\StoreManagerInterface;
 use Mily\OohWidget\Model\Config;
 use Mily\OohWidget\Model\Consent;
 use Mily\OohWidget\Model\SessionClient;
 use Mily\OohWidget\Model\SessionException;
+use Mily\OohWidget\Model\ShopperCart;
 
 /**
  * POST /mily_ooh/session/create: a widget session for the checkout.
@@ -32,7 +31,7 @@ class Create implements HttpPostActionInterface
      * @param SessionClient $sessionClient
      * @param RequestInterface $request
      * @param Consent $consent
-     * @param CheckoutSession $checkoutSession
+     * @param ShopperCart $shopperCart
      */
     public function __construct(
         private readonly JsonFactory $jsonFactory,
@@ -41,7 +40,7 @@ class Create implements HttpPostActionInterface
         private readonly SessionClient $sessionClient,
         private readonly RequestInterface $request,
         private readonly Consent $consent,
-        private readonly CheckoutSession $checkoutSession
+        private readonly ShopperCart $shopperCart
     ) {
     }
 
@@ -56,7 +55,7 @@ class Create implements HttpPostActionInterface
         $store = $this->storeManager->getStore();
         $websiteId = (int)$store->getWebsiteId();
 
-        if (!$this->config->isEnabled($websiteId) || !$this->hasCart()) {
+        if (!$this->config->isEnabled($websiteId) || $this->shopperCart->get() === null) {
             return $this->unavailable($result);
         }
 
@@ -73,22 +72,6 @@ class Create implements HttpPostActionInterface
         $result->setData(['embedUrl' => $embedUrl]);
 
         return $result;
-    }
-
-    /**
-     * Whether the shopper has a cart with items.
-     *
-     * @return bool
-     */
-    private function hasCart(): bool
-    {
-        try {
-            $quote = $this->checkoutSession->getQuote();
-        } catch (LocalizedException $e) {
-            return false;
-        }
-
-        return $quote->getId() && (int)$quote->getItemsCount() > 0;
     }
 
     /**

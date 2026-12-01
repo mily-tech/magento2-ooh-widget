@@ -139,12 +139,13 @@ define([
                 if (sequence !== self.mountSequence) {
                     return;
                 }
-                if (!data || typeof data.embedUrl !== 'string') {
+                try {
+                    self.widgetOrigin = new URL(data.embedUrl).origin;
+                } catch (e) {
                     self.markUnavailable();
 
                     return;
                 }
-                self.widgetOrigin = new URL(data.embedUrl).origin;
                 self.iframeSrc(data.embedUrl);
                 self.status('ready');
             }).fail(function () {

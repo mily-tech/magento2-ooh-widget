@@ -3,18 +3,20 @@ declare(strict_types=1);
 
 namespace Mily\OohWidget\Controller\Point;
 
-use Magento\Checkout\Model\Session as CheckoutSession;
+use InvalidArgumentException;
 use Magento\Framework\App\Action\HttpPostActionInterface;
-use Magento\Framework\App\RequestInterface;
-use Magento\Framework\Controller\Result\Json;
+use Magento\Framework\App\Request\Http as HttpRequest;
+use Magento\Framework\Controller\Result\Json as JsonResult;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\ResourceModel\Quote as QuoteResource;
 use Magento\Store\Model\StoreManagerInterface;
 use Mily\OohWidget\Model\Config;
 use Mily\OohWidget\Model\Point;
 use Mily\OohWidget\Model\PointValidator;
+use Mily\OohWidget\Model\ShopperCart;
 
 /**
  * POST /mily_ooh/point/save: the point the shopper picked.
@@ -29,8 +31,9 @@ class Save implements HttpPostActionInterface
      * @param JsonFactory $jsonFactory
      * @param StoreManagerInterface $storeManager
      * @param Config $config
-     * @param RequestInterface $request
-     * @param CheckoutSession $checkoutSession
+     * @param HttpRequest $request
+     * @param Json $json
+     * @param ShopperCart $shopperCart
      * @param QuoteResource $quoteResource
      * @param PointValidator $pointValidator
      */
@@ -38,8 +41,9 @@ class Save implements HttpPostActionInterface
         private readonly JsonFactory $jsonFactory,
         private readonly StoreManagerInterface $storeManager,
         private readonly Config $config,
-        private readonly RequestInterface $request,
-        private readonly CheckoutSession $checkoutSession,
+        private readonly HttpRequest $request,
+        private readonly Json $json,
+        private readonly ShopperCart $shopperCart,
         private readonly QuoteResource $quoteResource,
         private readonly PointValidator $pointValidator
     ) {
@@ -48,7 +52,7 @@ class Save implements HttpPostActionInterface
     /**
      * @inheritdoc
      */
-    public function execute(): Json
+    public function execute(): JsonResult
     {
         $result = $this->jsonFactory->create();
         $result->setHeader('Cache-Control', 'no-store', true);
@@ -83,7 +87,7 @@ class Save implements HttpPostActionInterface
     private function quoteShowingTheWidget(): ?Quote
     {
         $websiteId = (int)$this->storeManager->getStore()->getWebsiteId();
-        $quote = $this->config->isEnabled($websiteId) ? $this->cart() : null;
+        $quote = $this->config->isEnabled($websiteId) ? $this->shopperCart->get() : null;
         if ($quote === null) {
             return null;
         }
@@ -93,38 +97,19 @@ class Save implements HttpPostActionInterface
     }
 
     /**
-     * The shopper's cart, when it has items.
-     *
-     * @return Quote|null
-     */
-    private function cart(): ?Quote
-    {
-        try {
-            $quote = $this->checkoutSession->getQuote();
-        } catch (LocalizedException $e) {
-            return null;
-        }
-
-        return $quote->getId() && (int)$quote->getItemsCount() > 0 ? $quote : null;
-    }
-
-    /**
-     * The point as posted: form fields are strings, so an empty one is no value and '1' is true.
+     * The point from the JSON body, `{ point: { … } }`.
      *
      * @return Point|null
      */
     private function point(): ?Point
     {
-        $data = $this->request->getParam('point');
-        if (!is_array($data)) {
+        try {
+            $body = $this->json->unserialize((string)$this->request->getContent());
+        } catch (InvalidArgumentException $e) {
             return null;
         }
+        $data = is_array($body) ? ($body['point'] ?? null) : null;
 
-        $data = array_map(static fn ($value) => $value === '' ? null : $value, $data);
-        foreach (['pay_by_cash', 'pay_by_card'] as $flag) {
-            $data[$flag] = ($data[$flag] ?? null) === '1';
-        }
-
-        return new Point($data);
+        return is_array($data) ? new Point($data) : null;
     }
 }
