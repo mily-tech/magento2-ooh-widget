@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # phpunit.xml.dist expects Magento here, as in the dev container.
+      MAGENTO_ROOT: /var/www/html
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, gd, intl, pdo_mysql, soap, xsl, zip, sockets, ftp
+          tools: composer:v2
+          coverage: none
+
+      - name: Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config --global cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-mage-os-${{ github.run_id }}
+          restore-keys: composer-mage-os-
+
+      # Mage-OS code only: the unit tests and the coding standard need no installed shop.
+      - name: Install Mage-OS
+        run: |
+          # The runner's own /var/www/html holds a web server's default page.
+          sudo rm -rf "$MAGENTO_ROOT"
+          sudo mkdir -p "$MAGENTO_ROOT"
+          sudo chown "$USER" "$MAGENTO_ROOT"
+          composer create-project --no-interaction --no-install \
+            --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition "$MAGENTO_ROOT"
+          composer --working-dir="$MAGENTO_ROOT" install --no-interaction --no-progress
+
+      - name: Put the module into Magento
+        run: |
+          mkdir -p "$MAGENTO_ROOT/app/code/Mily"
+          ln -s "$GITHUB_WORKSPACE" "$MAGENTO_ROOT/app/code/Mily/OohWidget"
+
+      - name: Unit tests
+        run: |
+          "$MAGENTO_ROOT/vendor/bin/phpunit" -c "$MAGENTO_ROOT/app/code/Mily/OohWidget/phpunit.xml.dist"
+
+      # Errors only: -n leaves out warnings such as long lines.
+      - name: Coding standard
+        working-directory: /var/www/html
+        run: |
+          vendor/bin/phpcs -n --standard=Magento2 --extensions=php,phtml,xml,less \
+            --ignore=*/dev/*,*/vendor/* app/code/Mily/OohWidget
