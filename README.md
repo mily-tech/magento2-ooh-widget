@@ -150,6 +150,9 @@ docker compose -f dev/docker-compose.yml exec php vendor/bin/phpcs --standard=Ma
 docker compose -f dev/docker-compose.yml exec -u www-data php php /module/dev/check-session.php
 ```
 
+CI (`.github/workflows/ci.yml`) runs the first two on every pull request, the coding standard for
+errors only.
+
 ## License
 
 [OSL-3.0](LICENSE)
