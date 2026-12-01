@@ -32,7 +32,7 @@ Enabled,Enabled
 "Hide cash on delivery","Hide cash on delivery"
 "For a pickup point the shopper cannot pay at.","For a pickup point the shopper cannot pay at."
 "Hide when the pickup point takes","Hide when the pickup point takes"
-"No cash: when your carrier's pickup points take cash on delivery in cash only.","No cash: when your carrier's pickup points take cash on delivery in cash only."
+"Pick No cash if cash on delivery cannot be paid by card at your carrier's pickup points.","Pick No cash if cash on delivery cannot be paid by card at your carrier's pickup points."
 "Neither cash nor card","Neither cash nor card"
 "No cash","No cash"
 "Cash on delivery payment methods","Cash on delivery payment methods"

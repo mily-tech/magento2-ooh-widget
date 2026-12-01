@@ -7,7 +7,7 @@ use Magento\Framework\Data\OptionSourceInterface;
 use Mily\OohWidget\Model\Config;
 
 /**
- * Which pickup points hide cash on delivery: it depends on how the shop's carrier takes it there.
+ * The cash on delivery rules.
  */
 class CashOnDeliveryRule implements OptionSourceInterface
 {

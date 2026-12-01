@@ -121,8 +121,6 @@ class Config
     /**
      * Whether the shop's rule hides cash on delivery for a point that takes these.
      *
-     * A point that takes cash never does; one that takes only card does under the "no cash" rule.
-     *
      * @param bool $payByCash
      * @param bool $payByCard
      * @param int|null $websiteId

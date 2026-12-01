@@ -42,7 +42,7 @@
                 <field id="cash_on_delivery_rule" translate="label comment" type="select" sortOrder="33"
                        showInDefault="1" showInWebsite="1">
                     <label>Hide when the pickup point takes</label>
-                    <comment>No cash: when your carrier's pickup points take cash on delivery in cash only.</comment>
+                    <comment>Pick No cash if cash on delivery cannot be paid by card at your carrier's pickup points.</comment>
                     <source_model>Mily\OohWidget\Model\Config\Source\CashOnDeliveryRule</source_model>
                     <depends>
                         <field id="hide_cash_on_delivery">1</field>

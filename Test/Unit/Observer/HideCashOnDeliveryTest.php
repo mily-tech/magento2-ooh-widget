@@ -10,6 +10,7 @@ use Magento\Payment\Model\MethodInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Address;
 use Magento\Store\Api\Data\StoreInterface;
+use Magento\Store\Model\ScopeInterface;
 use Mily\OohWidget\Model\Config;
 use Mily\OohWidget\Model\LocaleMapper;
 use Mily\OohWidget\Observer\HideCashOnDelivery;
@@ -67,12 +68,13 @@ class HideCashOnDeliveryTest extends TestCase
             Config::XML_CASH_PAYMENT_METHODS => implode(',', $cashMethods),
             Config::XML_CASH_ON_DELIVERY_RULE => $rule,
         ];
+        // The settings exist for website 2 only, so a read at another scope finds nothing.
+        $read = static fn (string $path, string $scope, $id): ?string =>
+            $scope === ScopeInterface::SCOPE_WEBSITE && $id === 2 ? ($settings[$path] ?? null) : null;
         $scopeConfig = $this->createStub(ScopeConfigInterface::class);
-        $scopeConfig->method('getValue')->willReturnCallback(
-            static fn (string $path): ?string => $settings[$path] ?? null
-        );
+        $scopeConfig->method('getValue')->willReturnCallback($read);
         $scopeConfig->method('isSetFlag')->willReturnCallback(
-            static fn (string $path): bool => (bool)($settings[$path] ?? false)
+            static fn (string $path, string $scope, $id): bool => (bool)$read($path, $scope, $id)
         );
         $config = new Config($scopeConfig, new LocaleMapper());
         $result = new DataObject(['is_available' => $available]);
@@ -93,6 +95,7 @@ class HideCashOnDeliveryTest extends TestCase
     {
         $cardOnly = ['mily_point_pay_by_card' => '1'] + self::NO_PAYMENT;
         $cash = ['mily_point_pay_by_cash' => '1'] + self::NO_PAYMENT;
+        $both = ['mily_point_pay_by_card' => '1'] + $cash;
         $with = fn (array $point, ?string $rule): bool => $this->isAvailable(
             $point,
             'cashondelivery',
@@ -105,7 +108,9 @@ class HideCashOnDeliveryTest extends TestCase
         $this->assertFalse($with($cardOnly, 'no_cash'));
         $this->assertFalse($with(self::NO_PAYMENT, 'no_cash'));
         $this->assertTrue($with($cash, 'no_cash'));
+        $this->assertTrue($with($both, 'no_cash'));
         $this->assertTrue($with($cardOnly, 'neither'));
+        $this->assertTrue($with($cardOnly, 'something else'), 'an unknown rule is the default');
         $this->assertTrue($with($cardOnly, null), 'a shop that never saved the rule keeps the default');
     }
 
