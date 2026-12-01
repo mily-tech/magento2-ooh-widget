@@ -7,8 +7,9 @@
  */
 define([
     'jquery',
-    'Mily_OohWidget/js/model/pickup-point'
-], function ($, pickupPoint) {
+    'Mily_OohWidget/js/model/pickup-point',
+    'Magento_Checkout/js/action/get-payment-information'
+], function ($, pickupPoint, getPaymentInformation) {
     'use strict';
 
     var config = (window.checkoutConfig || {}).milyOoh || {},
@@ -18,7 +19,9 @@ define([
         saving = false,
         shippingSaves = 0,
         shippingSavedMeanwhile = false,
-        waiting = [];
+        waiting = [],
+        refreshing = false,
+        refreshAgain = false;
 
     /**
      * @param {Object|null} point
@@ -60,6 +63,28 @@ define([
         });
     }
 
+    /**
+     * Reloads the payment methods and totals, which depend on the point: one request at a time, so
+     * an older answer never lands last, and without a checkout error when it fails.
+     */
+    function refreshPayment() {
+        if (refreshing) {
+            refreshAgain = true;
+
+            return;
+        }
+        refreshing = true;
+
+        getPaymentInformation(null, {addErrorMessage: $.noop}).always(function () {
+            refreshing = false;
+
+            if (refreshAgain) {
+                refreshAgain = false;
+                refreshPayment();
+            }
+        });
+    }
+
     function save() {
         var point = pickupPoint.point(),
             pointKey = key(point),
@@ -94,6 +119,10 @@ define([
 
             if (data && data.saved === true) {
                 savedKey = pointKey;
+
+                if (config.hidesCashOnDelivery) {
+                    refreshPayment();
+                }
             }
         }).fail(function () {
             // The server may have applied it all the same.

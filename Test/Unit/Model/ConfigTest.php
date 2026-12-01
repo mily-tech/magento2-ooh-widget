@@ -20,8 +20,27 @@ class ConfigTest extends TestCase
         $scopeConfig->method('getValue')->willReturnCallback(
             static fn (string $path): ?string => $values[$path] ?? null
         );
+        $scopeConfig->method('isSetFlag')->willReturnCallback(
+            static fn (string $path): bool => (bool)($values[$path] ?? false)
+        );
 
         return new Config($scopeConfig, new LocaleMapper());
+    }
+
+    public function testCashPaymentMethodsNeedTheWidgetAndTheOptionOn(): void
+    {
+        $on = [
+            Config::XML_ENABLED => '1',
+            Config::XML_HIDE_CASH_ON_DELIVERY => '1',
+            Config::XML_CASH_PAYMENT_METHODS => 'cashondelivery, custom_cod',
+        ];
+
+        $this->assertSame(['cashondelivery', 'custom_cod'], $this->config($on)->getCashPaymentMethods());
+        $this->assertSame([], $this->config([Config::XML_ENABLED => '0'] + $on)->getCashPaymentMethods());
+        $this->assertSame(
+            [],
+            $this->config([Config::XML_HIDE_CASH_ON_DELIVERY => '0'] + $on)->getCashPaymentMethods()
+        );
     }
 
     public function testReturnsTheKeyMagentoAlreadyDecrypted(): void

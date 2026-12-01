@@ -42,6 +42,7 @@ class CheckoutConfigProvider implements ConfigProviderInterface
                 'heightMobile' => $this->config->getHeightMobile($websiteId),
                 'sessionUrl' => $this->url->getUrl('mily_ooh/session/create'),
                 'pointUrl' => $this->url->getUrl('mily_ooh/point/save'),
+                'hidesCashOnDelivery' => $this->config->getCashPaymentMethods($websiteId) !== [],
             ],
         ];
     }

@@ -24,6 +24,7 @@ class CheckoutConfigProviderTest extends TestCase
         $config->method('getShippingMethods')->willReturn(['flatrate_flatrate']);
         $config->method('getHeightDesktop')->willReturn('600px');
         $config->method('getHeightMobile')->willReturn('85vh');
+        $config->method('getCashPaymentMethods')->willReturn(['cashondelivery']);
 
         $url = $this->createStub(UrlInterface::class);
         $url->method('getUrl')->willReturnCallback(
@@ -44,6 +45,7 @@ class CheckoutConfigProviderTest extends TestCase
                     'heightMobile' => '85vh',
                     'sessionUrl' => 'https://shop.example/mily_ooh/session/create/',
                     'pointUrl' => 'https://shop.example/mily_ooh/point/save/',
+                    'hidesCashOnDelivery' => true,
                 ],
             ],
             $this->provider(true)->getConfig()

@@ -33,6 +33,21 @@
                     <source_model>Mily\OohWidget\Model\Config\Source\ShippingMethods</source_model>
                     <can_be_empty>1</can_be_empty>
                 </field>
+                <field id="hide_cash_on_delivery" translate="label comment" type="select" sortOrder="32"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Hide cash on delivery</label>
+                    <comment>When the pickup point the shopper picked takes neither cash nor card.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="cash_payment_methods" translate="label" type="multiselect" sortOrder="34"
+                       showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Cash on delivery payment methods</label>
+                    <source_model>Magento\Payment\Model\Config\Source\Allmethods</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <depends>
+                        <field id="hide_cash_on_delivery">1</field>
+                    </depends>
+                </field>
                 <field id="language" translate="label" type="select" sortOrder="40"
                        showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Widget language</label>
