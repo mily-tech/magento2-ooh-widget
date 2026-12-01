@@ -55,33 +55,38 @@ class Save implements HttpPostActionInterface
         $result = $this->jsonFactory->create();
         $result->setHeader('Cache-Control', 'no-store', true);
 
-        $websiteId = (int)$this->storeManager->getStore()->getWebsiteId();
-        $quote = $this->config->isEnabled($websiteId) ? $this->cart() : null;
-
-        if ($quote === null || !in_array(
-            $quote->getShippingAddress()->getShippingMethod(),
-            $this->config->getShippingMethods($websiteId),
-            true
-        )) {
-            $result->setData(['saved' => false]);
-
-            return $result;
-        }
-
+        $quote = $this->quoteShowingTheWidget();
         try {
-            $columns = $this->pointValidator->toColumns($this->point());
+            $columns = $quote ? $this->pointValidator->toColumns($this->point()) : null;
         } catch (LocalizedException $e) {
             $result->setHttpResponseCode(400);
-            $result->setData(['saved' => false]);
-
-            return $result;
+            $columns = null;
         }
 
-        $quote->addData($columns);
-        $this->cartRepository->save($quote);
-        $result->setData(['saved' => true]);
+        if ($columns !== null) {
+            $quote->addData($columns);
+            $this->cartRepository->save($quote);
+        }
+        $result->setData(['saved' => $columns !== null]);
 
         return $result;
+    }
+
+    /**
+     * The shopper's quote, when its saved shipping method shows the widget.
+     *
+     * @return Quote|null
+     */
+    private function quoteShowingTheWidget(): ?Quote
+    {
+        $websiteId = (int)$this->storeManager->getStore()->getWebsiteId();
+        $quote = $this->config->isEnabled($websiteId) ? $this->cart() : null;
+        if ($quote === null) {
+            return null;
+        }
+        $method = $quote->getShippingAddress()->getShippingMethod();
+
+        return in_array($method, $this->config->getShippingMethods($websiteId), true) ? $quote : null;
     }
 
     /**
