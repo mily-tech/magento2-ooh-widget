@@ -14,6 +14,8 @@ class Config
     public const XML_ENABLED = 'mily_ooh/general/enabled';
     public const XML_API_KEY = 'mily_ooh/general/api_key';
     public const XML_SHIPPING_METHODS = 'mily_ooh/general/shipping_methods';
+    public const XML_HIDE_CASH_ON_DELIVERY = 'mily_ooh/general/hide_cash_on_delivery';
+    public const XML_CASH_PAYMENT_METHODS = 'mily_ooh/general/cash_payment_methods';
     public const XML_LANGUAGE = 'mily_ooh/general/language';
     public const XML_HEIGHT_DESKTOP = 'mily_ooh/general/height_desktop';
     public const XML_HEIGHT_MOBILE = 'mily_ooh/general/height_mobile';
@@ -97,9 +99,25 @@ class Config
      */
     public function getShippingMethods(?int $websiteId = null): array
     {
-        $codes = array_map('trim', explode(',', $this->websiteValue(self::XML_SHIPPING_METHODS, $websiteId)));
+        return $this->codes(self::XML_SHIPPING_METHODS, $websiteId);
+    }
 
-        return array_values(array_filter($codes, static fn (string $code): bool => $code !== ''));
+    /**
+     * Payment method codes to hide for a pickup point that takes no cash; none when the widget or
+     * the option is off.
+     *
+     * @param int|null $websiteId
+     * @return string[]
+     */
+    public function getCashPaymentMethods(?int $websiteId = null): array
+    {
+        $hide = $this->isEnabled($websiteId) && $this->scopeConfig->isSetFlag(
+            self::XML_HIDE_CASH_ON_DELIVERY,
+            ScopeInterface::SCOPE_WEBSITE,
+            $websiteId
+        );
+
+        return $hide ? $this->codes(self::XML_CASH_PAYMENT_METHODS, $websiteId) : [];
     }
 
     /**
@@ -166,6 +184,20 @@ class Config
     private function websiteValue(string $path, ?int $websiteId): string
     {
         return trim((string)$this->scopeConfig->getValue($path, ScopeInterface::SCOPE_WEBSITE, $websiteId));
+    }
+
+    /**
+     * A comma-separated website-scope value as a list of codes.
+     *
+     * @param string $path
+     * @param int|null $websiteId
+     * @return string[]
+     */
+    private function codes(string $path, ?int $websiteId): array
+    {
+        $codes = array_map('trim', explode(',', $this->websiteValue($path, $websiteId)));
+
+        return array_values(array_filter($codes, static fn (string $code): bool => $code !== ''));
     }
 
     /**

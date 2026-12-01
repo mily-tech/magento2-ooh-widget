@@ -7,8 +7,9 @@
  */
 define([
     'jquery',
-    'Mily_OohWidget/js/model/pickup-point'
-], function ($, pickupPoint) {
+    'Mily_OohWidget/js/model/pickup-point',
+    'Magento_Checkout/js/action/get-payment-information'
+], function ($, pickupPoint, getPaymentInformation) {
     'use strict';
 
     var config = (window.checkoutConfig || {}).milyOoh || {},
@@ -94,6 +95,11 @@ define([
 
             if (data && data.saved === true) {
                 savedKey = pointKey;
+
+                // The payment methods on offer depend on the point.
+                if (config.hidesCashOnDelivery) {
+                    getPaymentInformation();
+                }
             }
         }).fail(function () {
             // The server may have applied it all the same.
