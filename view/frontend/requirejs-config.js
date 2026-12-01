@@ -6,6 +6,9 @@ var config = {
             },
             'Magento_Checkout/js/model/shipping-save-processor/payload-extender': {
                 'Mily_OohWidget/js/model/payload-extender-mixin': true
+            },
+            'Magento_Checkout/js/model/place-order': {
+                'Mily_OohWidget/js/model/place-order-mixin': true
             }
         }
     }

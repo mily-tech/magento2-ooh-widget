@@ -68,6 +68,9 @@ class PointValidatorTest extends TestCase
             'name too long' => [['name' => str_repeat('a', 256)]],
             'unknown kind' => [['kind' => 'drone']],
             'array address' => [['address' => ['x']]],
+            'name that is not UTF-8' => [['name' => "Paketomat \xC3\x28"]],
+            'address with a line break' => [['address' => "Bulevar 73\nBeograd"]],
+            'id with a null byte' => [['id' => "BG\x001042"]],
         ];
     }
 

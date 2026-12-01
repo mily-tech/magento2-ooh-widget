@@ -71,7 +71,8 @@ class PointValidator
     }
 
     /**
-     * A string within its length, or null when empty and optional.
+     * Valid UTF-8 text within its length and without control characters, or null when empty and
+     * optional.
      *
      * @param mixed $value
      * @param int $maxLength
@@ -88,7 +89,11 @@ class PointValidator
 
             return null;
         }
-        if (!is_string($value) || mb_strlen($value) > $maxLength) {
+        if (!is_string($value)
+            || !mb_check_encoding($value, 'UTF-8')
+            || mb_strlen($value) > $maxLength
+            || preg_match('/[\x00-\x1F\x7F]/', $value)
+        ) {
             throw $this->invalid();
         }
 

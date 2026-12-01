@@ -14,7 +14,8 @@ define([
     'Mily_OohWidget/js/model/pickup-point',
     'Mily_OohWidget/js/consent',
     'mage/translate',
-    'mage/cookies'
+    'mage/cookies',
+    'Mily_OohWidget/js/model/point-saver' // starts saving picked points
 ], function ($, ko, Component, quote, pickupPoint, consent, $t) {
     'use strict';
 

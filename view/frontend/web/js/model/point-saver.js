@@ -1,0 +1,171 @@
+/**
+ * Keeps the point saved on the quote the one the shopper picked last.
+ *
+ * The point travels with the shipping information, and a checkout that saves that before the
+ * shopper picks or changes the point (one step checkouts) does not send it again. So a point the
+ * server does not have is posted on its own: one request at a time, last selection wins, one retry.
+ */
+define([
+    'jquery',
+    'Mily_OohWidget/js/model/pickup-point'
+], function ($, pickupPoint) {
+    'use strict';
+
+    var config = (window.checkoutConfig || {}).milyOoh || {},
+        SAVE_TIMEOUT_MS = 15000,
+        savedKey = null,
+        failedKey = null,
+        saving = false,
+        shippingSaves = 0,
+        shippingSavedMeanwhile = false,
+        waiting = [];
+
+    /**
+     * @param {Object|null} point
+     * @return {String|null}
+     */
+    function key(point) {
+        return point ? point.carrier + '\n' + point.id : null;
+    }
+
+    /**
+     * The point a shipping information request carried.
+     *
+     * @param {String} body
+     * @return {String|null}
+     */
+    function sentKey(body) {
+        var attributes;
+
+        try {
+            attributes = JSON.parse(body).addressInformation['extension_attributes'];
+        } catch (e) {
+            return null;
+        }
+
+        return key(attributes && attributes['mily_ooh_point']);
+    }
+
+    /**
+     * @param {Object} settings
+     * @return {Boolean}
+     */
+    function savesShipping(settings) {
+        return settings.url.indexOf('/shipping-information') !== -1;
+    }
+
+    function recheckWaiting() {
+        waiting.splice(0).forEach(function (check) {
+            check();
+        });
+    }
+
+    function save() {
+        var point = pickupPoint.point(),
+            pointKey = key(point),
+            retry = false;
+
+        if (saving || !point || pointKey === savedKey) {
+            return;
+        }
+        saving = true;
+        shippingSavedMeanwhile = false;
+
+        $.ajax({
+            url: config.pointUrl,
+            type: 'POST',
+            dataType: 'json',
+            timeout: SAVE_TIMEOUT_MS,
+            data: {
+                point: {
+                    id: point.id,
+                    carrier: point.carrier,
+                    name: point.name,
+                    address: point.address,
+                    town: point.town,
+                    'town_id': point.townId || '',
+                    kind: point.kind,
+                    'pay_by_cash': point.payByCash ? 1 : 0,
+                    'pay_by_card': point.payByCard ? 1 : 0
+                }
+            }
+        }).done(function (data) {
+            failedKey = null;
+
+            if (data && data.saved === true) {
+                savedKey = pointKey;
+            }
+        }).fail(function () {
+            // The server may have applied it all the same.
+            savedKey = null;
+            retry = failedKey !== pointKey;
+            failedKey = pointKey;
+        }).always(function () {
+            saving = false;
+
+            // Which of the two the server applied last is unknown: send the point again.
+            if (shippingSavedMeanwhile) {
+                savedKey = null;
+            }
+
+            if (shippingSavedMeanwhile || retry || key(pickupPoint.point()) !== pointKey) {
+                save();
+            }
+            recheckWaiting();
+        });
+    }
+
+    /**
+     * Resolves once nothing is in flight and the quote has the point the shopper sees, or there is
+     * none to save; tries once more if it is unsaved, and rejects when it still is.
+     *
+     * @return {jQuery.Promise}
+     */
+    function whenSaved() {
+        var result = $.Deferred(),
+            tried = false;
+
+        (function check() {
+            var point = pickupPoint.point();
+
+            if (saving || shippingSaves > 0) {
+                waiting.push(check);
+            } else if (!point || key(point) === savedKey) {
+                result.resolve();
+            } else if (!tried) {
+                tried = true;
+                waiting.push(check);
+                save();
+            } else {
+                result.reject();
+            }
+        })();
+
+        return result.promise();
+    }
+
+    pickupPoint.point.subscribe(save);
+
+    $(document).on('ajaxSend', function (event, xhr, settings) {
+        if (savesShipping(settings)) {
+            shippingSaves += 1;
+        }
+    }).on('ajaxComplete', function (event, xhr, settings) {
+        if (!savesShipping(settings)) {
+            return;
+        }
+        // A request stopped before it was sent completes without an ajaxSend.
+        shippingSaves = Math.max(0, shippingSaves - 1);
+
+        if (xhr.status === 200) {
+            shippingSavedMeanwhile = saving;
+            savedKey = sentKey(settings.data);
+            save();
+        }
+        recheckWaiting();
+    });
+
+    return {
+        whenSaved: whenSaved
+    };
+});
