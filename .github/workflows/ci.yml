@@ -41,6 +41,8 @@ jobs:
       # Mage-OS code only: the unit tests and the coding standard need no installed shop.
       - name: Install Mage-OS
         run: |
+          # The runner's own /var/www/html holds a web server's default page.
+          sudo rm -rf "$MAGENTO_ROOT"
           sudo mkdir -p "$MAGENTO_ROOT"
           sudo chown "$USER" "$MAGENTO_ROOT"
           composer create-project --no-interaction --no-install \
