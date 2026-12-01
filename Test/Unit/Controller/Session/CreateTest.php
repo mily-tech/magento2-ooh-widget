@@ -17,6 +17,7 @@ use Mily\OohWidget\Model\Config;
 use Mily\OohWidget\Model\Consent;
 use Mily\OohWidget\Model\SessionClient;
 use Mily\OohWidget\Model\SessionException;
+use Mily\OohWidget\Model\ShopperCart;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -91,7 +92,7 @@ class CreateTest extends TestCase
             $this->client,
             $this->request,
             new Consent(),
-            $this->checkoutSession
+            new ShopperCart($this->checkoutSession)
         );
     }
 

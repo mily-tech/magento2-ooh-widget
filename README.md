@@ -60,9 +60,8 @@ bin/magento config:set --scope=websites --scope-code=base mily_ooh/general/api_k
 
 When the shopper selects one of the configured shipping methods, the widget opens under the
 shipping methods. "Next" stays blocked until they pick a point. If the widget cannot load, it hides
-and asks the shopper to choose another delivery method. A point picked or changed after the
-checkout saved the shipping information is saved at once, and the order is placed only once it
-is, so the order has the last one picked.
+and asks the shopper to choose another delivery method. The order has the last point
+picked, also when the shopper changes it after the checkout saved the shipping information.
 
 ## Where the point is
 
@@ -147,12 +146,19 @@ Checks:
 
 ```bash
 docker compose -f dev/docker-compose.yml exec php vendor/bin/phpunit -c /module/phpunit.xml.dist
-docker compose -f dev/docker-compose.yml exec php vendor/bin/phpcs --standard=Magento2 --extensions=php,phtml,xml,less --ignore=/module/dev,/module/vendor /module
+docker compose -f dev/docker-compose.yml exec php vendor/bin/phpcs --standard=Magento2 --extensions=php,phtml,xml,less --ignore=/module/dev,/module/vendor,/module/node_modules /module
 docker compose -f dev/docker-compose.yml exec -u www-data php php /module/dev/check-session.php
 ```
 
-CI (`.github/workflows/ci.yml`) runs the first two on every pull request, the coding standard for
-errors only.
+The checkout scripts' tests run on the host, with Node 22:
+
+```bash
+npm ci
+npm test
+```
+
+CI (`.github/workflows/ci.yml`) runs PHPUnit, the coding standard (errors only) and the script
+tests on every pull request.
 
 ## License
 

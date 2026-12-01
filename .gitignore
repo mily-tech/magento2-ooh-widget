@@ -2,3 +2,4 @@
 /dev/.env
 /dev/app-code/Mily/OohWidgetDev/etc/csp_whitelist.xml
 /.phpunit.result.cache
+/node_modules/

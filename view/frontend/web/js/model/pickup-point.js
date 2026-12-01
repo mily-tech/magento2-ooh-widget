@@ -9,6 +9,26 @@ define(['ko'], function (ko) {
         required: ko.observable(false),
 
         /** The point from the last mily:point-selected, or null. */
-        point: ko.observable(null)
+        point: ko.observable(null),
+
+        /**
+         * The point as the shop's server takes it.
+         *
+         * @param {Object} point
+         * @return {Object}
+         */
+        toRequest: function (point) {
+            return {
+                id: point.id,
+                carrier: point.carrier,
+                name: point.name,
+                address: point.address,
+                town: point.town,
+                'town_id': point.townId,
+                kind: point.kind,
+                'pay_by_cash': point.payByCash,
+                'pay_by_card': point.payByCard
+            };
+        }
     };
 });

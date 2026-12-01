@@ -101,19 +101,8 @@ define([
             type: 'POST',
             dataType: 'json',
             timeout: SAVE_TIMEOUT_MS,
-            data: {
-                point: {
-                    id: point.id,
-                    carrier: point.carrier,
-                    name: point.name,
-                    address: point.address,
-                    town: point.town,
-                    'town_id': point.townId || '',
-                    kind: point.kind,
-                    'pay_by_cash': point.payByCash ? 1 : 0,
-                    'pay_by_card': point.payByCard ? 1 : 0
-                }
-            }
+            contentType: 'application/json',
+            data: JSON.stringify({point: pickupPoint.toRequest(point)})
         }).done(function (data) {
             failedKey = null;
 

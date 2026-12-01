@@ -5,7 +5,9 @@ namespace Mily\OohWidget\Test\Unit\Controller\Point;
 
 use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\App\Action\HttpPostActionInterface;
-use Magento\Framework\App\RequestInterface;
+use Magento\Framework\App\Request\Http as HttpRequest;
+use Magento\Framework\Serialize\Serializer\Json as SerializerJson;
+use Mily\OohWidget\Model\ShopperCart;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\DB\Adapter\AdapterInterface;
@@ -32,10 +34,10 @@ class SaveTest extends TestCase
         'name' => 'Locker 2',
         'address' => '',
         'town' => 'Beograd',
-        'town_id' => '',
+        'town_id' => null,
         'kind' => 'parcel_locker',
-        'pay_by_cash' => '0',
-        'pay_by_card' => '1',
+        'pay_by_cash' => false,
+        'pay_by_card' => true,
     ];
 
     /** @var Json&MockObject */
@@ -44,8 +46,8 @@ class SaveTest extends TestCase
     /** @var Config&MockObject */
     private Config $config;
 
-    /** @var RequestInterface&MockObject */
-    private RequestInterface $request;
+    /** @var HttpRequest&MockObject */
+    private HttpRequest $request;
 
     /** @var Quote&MockObject */
     private Quote $quote;
@@ -69,7 +71,7 @@ class SaveTest extends TestCase
 
         $this->config = $this->createMock(Config::class);
         $this->config->method('getShippingMethods')->with(2)->willReturn(['flatrate_flatrate']);
-        $this->request = $this->createMock(RequestInterface::class);
+        $this->request = $this->createMock(HttpRequest::class);
         $this->quote = $this->createMock(Quote::class);
         $this->checkoutSession = $this->createMock(CheckoutSession::class);
         $this->checkoutSession->method('getQuote')->willReturn($this->quote);
@@ -95,7 +97,8 @@ class SaveTest extends TestCase
             $storeManager,
             $this->config,
             $this->request,
-            $this->checkoutSession,
+            new SerializerJson(),
+            new ShopperCart($this->checkoutSession),
             $quoteResource,
             new PointValidator()
         );
@@ -113,7 +116,9 @@ class SaveTest extends TestCase
         $this->quote->method('getItemsCount')->willReturn(1);
         $this->quote->method('getShippingAddress')->willReturn($address);
         $this->config->method('isEnabled')->with(2)->willReturn(true);
-        $this->request->method('getParam')->with('point')->willReturn($point);
+        $this->request->method('getContent')->willReturn(
+            is_string($point) && str_starts_with($point, 'raw:') ? substr($point, 4) : json_encode(['point' => $point])
+        );
     }
 
     public function testIsPostOnly(): void
@@ -207,6 +212,8 @@ class SaveTest extends TestCase
             'not fields' => ['BG-2'],
             'no carrier' => [['id' => 'BG-2']],
             'a field that is not text' => [['id' => ['BG-2'], 'carrier' => 'dexpress']],
+            'a body that is not JSON' => ['raw:point[id]=BG-2'],
+            'an empty body' => ['raw:'],
         ];
     }
 

@@ -17,17 +17,7 @@ define([
             if (point && payload.addressInformation) {
                 information = payload.addressInformation;
                 information['extension_attributes'] = information['extension_attributes'] || {};
-                information['extension_attributes']['mily_ooh_point'] = {
-                    id: point.id,
-                    carrier: point.carrier,
-                    name: point.name,
-                    address: point.address,
-                    town: point.town,
-                    'town_id': point.townId,
-                    kind: point.kind,
-                    'pay_by_cash': point.payByCash,
-                    'pay_by_card': point.payByCard
-                };
+                information['extension_attributes']['mily_ooh_point'] = pickupPoint.toRequest(point);
             }
 
             return payload;

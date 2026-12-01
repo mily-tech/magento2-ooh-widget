@@ -7,6 +7,14 @@
         <plugin name="mily_ooh_save_point" type="Mily\OohWidget\Plugin\ShippingInformationManagementPlugin"/>
     </type>
 
+    <type name="Magento\Checkout\Api\PaymentInformationManagementInterface">
+        <plugin name="mily_ooh_order_with_point" type="Mily\OohWidget\Plugin\PaymentInformationManagementPlugin"/>
+    </type>
+    <type name="Magento\Checkout\Api\GuestPaymentInformationManagementInterface">
+        <plugin name="mily_ooh_order_with_point"
+                type="Mily\OohWidget\Plugin\GuestPaymentInformationManagementPlugin"/>
+    </type>
+
     <type name="Magento\Sales\Api\OrderRepositoryInterface">
         <plugin name="mily_ooh_order_point" type="Mily\OohWidget\Plugin\OrderRepositoryPlugin"/>
     </type>

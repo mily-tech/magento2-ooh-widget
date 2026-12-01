@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "description": "Unit tests for the module's checkout scripts.",
+  "scripts": {
+    "test": "node --test \"Test/js/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "jquery": "3.7.1",
+    "jsdom": "24.1.0"
+  }
+}
