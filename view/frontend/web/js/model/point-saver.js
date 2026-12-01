@@ -14,12 +14,13 @@ define([
 ], function ($, pickupPoint) {
     'use strict';
 
-    var config = window.checkoutConfig.milyOoh || {},
+    var config = (window.checkoutConfig || {}).milyOoh || {},
         SAVE_TIMEOUT_MS = 15000,
         savedKey = null,
         failedKey = null,
         saving = false,
-        shippingSavedMeanwhile = false;
+        shippingSavedMeanwhile = false,
+        waiting = [];
 
     /**
      * @param {Object|null} point
@@ -95,7 +96,39 @@ define([
             if (shippingSavedMeanwhile || retry || key(pickupPoint.point()) !== pointKey) {
                 save();
             }
+            waiting.splice(0).forEach(function (check) {
+                check();
+            });
         });
+    }
+
+    /**
+     * Resolves once the quote has the point the shopper sees, after the requests in flight and one
+     * more try if they left it unsaved; rejects when it still does not, or when there is no point.
+     *
+     * @return {jQuery.Promise}
+     */
+    function whenSaved() {
+        var result = $.Deferred(),
+            tried = false;
+
+        (function check() {
+            var point = pickupPoint.point();
+
+            if (point && key(point) === savedKey) {
+                result.resolve();
+            } else if (saving) {
+                waiting.push(check);
+            } else if (point && !tried) {
+                tried = true;
+                save();
+                waiting.push(check);
+            } else {
+                result.reject();
+            }
+        })();
+
+        return result.promise();
     }
 
     pickupPoint.point.subscribe(save);
@@ -110,4 +143,8 @@ define([
         savedKey = sentKey(settings.data);
         save();
     });
+
+    return {
+        whenSaved: whenSaved
+    };
 });
