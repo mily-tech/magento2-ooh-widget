@@ -19,8 +19,9 @@ use Mily\OohWidget\Model\SessionException;
  * POST /mily_ooh/session/create: a widget session for the checkout.
  *
  * Answers { embedUrl }, or 503 { error: "unavailable" }. Never cached: the URL carries the session token.
- * Magento checks the form key on every frontend POST. Only a shopper with items in the cart gets a
- * session, so the endpoint cannot be used to spend the shop's request limit at Mily.
+ * Magento accepts a frontend POST only as an XMLHttpRequest, which another site cannot send, or
+ * with the form key. Only a shopper with items in the cart gets a session, so the endpoint cannot
+ * be used to spend the shop's request limit at Mily.
  */
 class Create implements HttpPostActionInterface
 {
