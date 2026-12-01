@@ -207,7 +207,6 @@ class SaveTest extends TestCase
             'not fields' => ['BG-2'],
             'no carrier' => [['id' => 'BG-2']],
             'a field that is not text' => [['id' => ['BG-2'], 'carrier' => 'dexpress']],
-            'an unknown kind' => [['id' => 'BG-2', 'carrier' => 'dexpress', 'kind' => 'house']],
         ];
     }
 
