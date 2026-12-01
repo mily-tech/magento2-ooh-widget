@@ -4,7 +4,8 @@
  * The point travels with the shipping information. A checkout that saves that before the shopper
  * picks or changes the point (one step checkouts) does not send it again, so every point the
  * server does not have yet is posted on its own: after a selection, and after a shipping
- * information save that carried an older one. One request at a time, the last selection wins.
+ * information save that carried an older one. One request at a time, the last selection wins, and
+ * a failed request is sent once more.
  */
 define([
     'jquery',
@@ -14,8 +15,11 @@ define([
     'use strict';
 
     var config = window.checkoutConfig.milyOoh || {},
+        SAVE_TIMEOUT_MS = 15000,
         savedKey = null,
-        saving = false;
+        failedKey = null,
+        saving = false,
+        shippingSavedMeanwhile = false;
 
     /**
      * @param {Object|null} point
@@ -45,17 +49,20 @@ define([
 
     function save() {
         var point = pickupPoint.point(),
-            pointKey = key(point);
+            pointKey = key(point),
+            retry = false;
 
         if (saving || !point || pointKey === savedKey) {
             return;
         }
         saving = true;
+        shippingSavedMeanwhile = false;
 
         $.ajax({
             url: config.pointUrl,
             type: 'POST',
             dataType: 'json',
+            timeout: SAVE_TIMEOUT_MS,
             data: {
                 'form_key': $.mage.cookies.get('form_key'),
                 point: {
@@ -74,10 +81,18 @@ define([
             if (data && data.saved === true) {
                 savedKey = pointKey;
             }
+        }).fail(function () {
+            retry = failedKey !== pointKey;
+            failedKey = pointKey;
         }).always(function () {
             saving = false;
 
-            if (key(pickupPoint.point()) !== pointKey) {
+            // Which of the two the server applied last is unknown: send the point again.
+            if (shippingSavedMeanwhile) {
+                savedKey = null;
+            }
+
+            if (shippingSavedMeanwhile || retry || key(pickupPoint.point()) !== pointKey) {
                 save();
             }
         });
@@ -91,6 +106,7 @@ define([
         ) {
             return;
         }
+        shippingSavedMeanwhile = saving;
         savedKey = sentKey(settings.data);
         save();
     });

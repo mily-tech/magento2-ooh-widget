@@ -9,8 +9,8 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
-use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
+use Magento\Quote\Model\ResourceModel\Quote as QuoteResource;
 use Magento\Store\Model\StoreManagerInterface;
 use Mily\OohWidget\Model\Config;
 use Mily\OohWidget\Model\Point;
@@ -33,7 +33,7 @@ class Save implements HttpPostActionInterface
      * @param Config $config
      * @param RequestInterface $request
      * @param CheckoutSession $checkoutSession
-     * @param CartRepositoryInterface $cartRepository
+     * @param QuoteResource $quoteResource
      * @param PointValidator $pointValidator
      */
     public function __construct(
@@ -42,7 +42,7 @@ class Save implements HttpPostActionInterface
         private readonly Config $config,
         private readonly RequestInterface $request,
         private readonly CheckoutSession $checkoutSession,
-        private readonly CartRepositoryInterface $cartRepository,
+        private readonly QuoteResource $quoteResource,
         private readonly PointValidator $pointValidator
     ) {
     }
@@ -64,8 +64,13 @@ class Save implements HttpPostActionInterface
         }
 
         if ($columns !== null) {
-            $quote->addData($columns);
-            $this->cartRepository->save($quote);
+            // Only the point's columns: a full quote save would write this request's copy of the
+            // quote over a shipping information save or an order placed in the meantime.
+            $this->quoteResource->getConnection()->update(
+                $this->quoteResource->getMainTable(),
+                $columns,
+                ['entity_id = ?' => (int)$quote->getId(), 'is_active = ?' => 1]
+            );
         }
         $result->setData(['saved' => $columns !== null]);
 
