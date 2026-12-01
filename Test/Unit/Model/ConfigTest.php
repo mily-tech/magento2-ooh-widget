@@ -93,6 +93,18 @@ class ConfigTest extends TestCase
         $this->assertSame([], $this->config([])->getShippingMethods());
     }
 
+    public function testTheModulesOwnShippingMethodShowsTheWidgetWhenItIsOn(): void
+    {
+        $this->assertSame(
+            ['flatrate_flatrate', 'milyooh_pickup'],
+            $this->config([
+                Config::XML_SHIPPING_METHODS => 'flatrate_flatrate,milyooh_pickup',
+                Config::XML_OWN_METHOD_ACTIVE => '1',
+            ])->getShippingMethods()
+        );
+        $this->assertSame(['milyooh_pickup'], $this->config([Config::XML_OWN_METHOD_ACTIVE => '1'])->getShippingMethods());
+    }
+
     public function testWidgetLocaleIsFixedOrFromTheStoreLocale(): void
     {
         $this->assertSame('en', $this->config([

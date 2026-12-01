@@ -4,9 +4,9 @@ Shows the Mily pickup point widget (parcel lockers and parcel shops) in the Mage
 the shipping methods you choose, and saves the point the shopper picks on the order.
 
 The module does what Mily's developer integration guide asks of a shop: your server opens a widget
-session with your API key, the checkout shows the widget, and the chosen point is kept. It sets no
-price, adds no shipping method and leaves the shopper's address alone; what you do with the point
-(shipping label, carrier integration, ERP) is yours.
+session with your API key, the checkout shows the widget, and the chosen point is kept. It leaves
+the shopper's address alone; what you do with the point (shipping label, carrier integration, ERP)
+is yours.
 
 ## Requirements
 
@@ -36,11 +36,16 @@ Stores → Configuration → Sales → Mily pickup point widget, per website:
 |---|---|
 | Enabled | Yes |
 | API key | Your key from Mily, stored encrypted. Save, then **Test connection**. |
-| Shipping methods | Your shipping methods that should show the widget, e.g. your parcel locker rate |
+| Shipping methods | Your shipping methods that should show the widget, e.g. your parcel locker rate. None of your own: use the module's, below |
 | Hide cash on delivery | Yes takes the payment methods you pick (Cash On Delivery by default) off the checkout while the picked pickup point takes neither cash nor card |
 | Widget language | From the store locale (Serbian → `sr`, else `en`), or fixed |
 | Widget height | Desktop (default `600px`) and phone (default `85vh`) |
 | Advanced → API URL, Widget URL | Leave as they are unless Mily asks you to change them; the checkout's CSP allows the Widget URL in `frame-src` |
+
+A shop whose only shipping method is delivery to an address can add pickup as a second one:
+Stores → Configuration → Sales → Delivery Methods → Mily pickup point. Set Enabled, the title and
+method name the shopper sees, the price, and optionally the order amount it is free from, the
+countries and the sort order. The widget always shows for it.
 
 The key can also be set from the command line, e.g. in a deploy script. Read it from your secret
 store, so it stays out of the script and the shell history:

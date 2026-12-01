@@ -21,6 +21,10 @@ class Config
     public const XML_HEIGHT_MOBILE = 'mily_ooh/general/height_mobile';
     public const XML_API_URL = 'mily_ooh/advanced/api_url';
     public const XML_WIDGET_URL = 'mily_ooh/advanced/widget_url';
+    public const XML_OWN_METHOD_ACTIVE = 'carriers/milyooh/active';
+
+    /** The module's own shipping method, Model\Carrier\PickupPoint. */
+    public const OWN_METHOD = 'milyooh_pickup';
 
     private const DEFAULT_API_URL = 'https://api.app.milytech.com';
     private const DEFAULT_WIDGET_ORIGIN = 'https://ooh-widget.milytech.com';
@@ -92,14 +96,20 @@ class Config
     }
 
     /**
-     * Shipping method codes (`carrier_method`) that show the widget.
+     * Shipping method codes (`carrier_method`) that show the widget: the ones from the settings and
+     * the module's own method when it is on.
      *
      * @param int|null $websiteId
      * @return string[]
      */
     public function getShippingMethods(?int $websiteId = null): array
     {
-        return $this->codes(self::XML_SHIPPING_METHODS, $websiteId);
+        $codes = $this->codes(self::XML_SHIPPING_METHODS, $websiteId);
+        if ($this->scopeConfig->isSetFlag(self::XML_OWN_METHOD_ACTIVE, ScopeInterface::SCOPE_WEBSITE, $websiteId)) {
+            $codes[] = self::OWN_METHOD;
+        }
+
+        return array_values(array_unique($codes));
     }
 
     /**
