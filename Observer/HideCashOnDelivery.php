@@ -8,9 +8,9 @@ use Magento\Framework\Event\ObserverInterface;
 use Mily\OohWidget\Model\Config;
 
 /**
- * Makes the configured cash on delivery methods unavailable while the quote's pickup point takes
- * neither cash nor card, so nothing can be paid there. On `payment_method_is_active`, so it holds
- * for the list of methods and for placing the order.
+ * Makes the configured cash on delivery methods unavailable while the shopper cannot pay at the
+ * quote's pickup point, by the shop's rule. On `payment_method_is_active`, so it holds for the list
+ * of methods and for placing the order.
  */
 class HideCashOnDelivery implements ObserverInterface
 {
@@ -35,16 +35,15 @@ class HideCashOnDelivery implements ObserverInterface
 
         // A quote without a point has null here, not 0.
         $payByCash = $quote->getData('mily_point_pay_by_cash');
-        if ($payByCash === null
-            || (int)$payByCash !== 0
-            || (int)$quote->getData('mily_point_pay_by_card') !== 0
-            || $quote->getIsMultiShipping()
-        ) {
+        if ($payByCash === null || $quote->getIsMultiShipping()) {
             return;
         }
 
         $websiteId = (int)$quote->getStore()->getWebsiteId();
-        if (!in_array($method->getCode(), $this->config->getCashPaymentMethods($websiteId), true)) {
+        $payByCard = (int)$quote->getData('mily_point_pay_by_card') !== 0;
+        if (!$this->config->hidesCashOnDeliveryFor((int)$payByCash !== 0, $payByCard, $websiteId)
+            || !in_array($method->getCode(), $this->config->getCashPaymentMethods($websiteId), true)
+        ) {
             return;
         }
 

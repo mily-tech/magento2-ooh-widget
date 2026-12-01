@@ -36,8 +36,17 @@
                 <field id="hide_cash_on_delivery" translate="label comment" type="select" sortOrder="32"
                        showInDefault="1" showInWebsite="1">
                     <label>Hide cash on delivery</label>
-                    <comment>When the pickup point the shopper picked takes neither cash nor card.</comment>
+                    <comment>For a pickup point the shopper cannot pay at.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="cash_on_delivery_rule" translate="label comment" type="select" sortOrder="33"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Hide when the pickup point takes</label>
+                    <comment>No cash: when your carrier's pickup points take cash on delivery in cash only.</comment>
+                    <source_model>Mily\OohWidget\Model\Config\Source\CashOnDeliveryRule</source_model>
+                    <depends>
+                        <field id="hide_cash_on_delivery">1</field>
+                    </depends>
                 </field>
                 <field id="cash_payment_methods" translate="label" type="multiselect" sortOrder="34"
                        showInDefault="1" showInWebsite="1" canRestore="1">

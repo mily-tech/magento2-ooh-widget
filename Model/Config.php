@@ -15,6 +15,7 @@ class Config
     public const XML_API_KEY = 'mily_ooh/general/api_key';
     public const XML_SHIPPING_METHODS = 'mily_ooh/general/shipping_methods';
     public const XML_HIDE_CASH_ON_DELIVERY = 'mily_ooh/general/hide_cash_on_delivery';
+    public const XML_CASH_ON_DELIVERY_RULE = 'mily_ooh/general/cash_on_delivery_rule';
     public const XML_CASH_PAYMENT_METHODS = 'mily_ooh/general/cash_payment_methods';
     public const XML_LANGUAGE = 'mily_ooh/general/language';
     public const XML_HEIGHT_DESKTOP = 'mily_ooh/general/height_desktop';
@@ -25,6 +26,10 @@ class Config
 
     /** The module's own shipping method, Model\Carrier\PickupPoint. */
     public const OWN_METHOD = 'milyooh_pickup';
+
+    /** Cash on delivery rules: hidden for a point that takes neither cash nor card, or no cash. */
+    public const RULE_NEITHER = 'neither';
+    public const RULE_NO_CASH = 'no_cash';
 
     private const DEFAULT_API_URL = 'https://api.app.milytech.com';
     private const DEFAULT_WIDGET_ORIGIN = 'https://ooh-widget.milytech.com';
@@ -114,7 +119,27 @@ class Config
     }
 
     /**
-     * Payment method codes to hide for a pickup point that takes neither cash nor card.
+     * Whether the shop's rule hides cash on delivery for a point that takes these.
+     *
+     * A point that takes cash never does; one that takes only card does under the "no cash" rule.
+     *
+     * @param bool $payByCash
+     * @param bool $payByCard
+     * @param int|null $websiteId
+     * @return bool
+     */
+    public function hidesCashOnDeliveryFor(bool $payByCash, bool $payByCard, ?int $websiteId = null): bool
+    {
+        if ($payByCash) {
+            return false;
+        }
+
+        return !$payByCard
+            || $this->websiteValue(self::XML_CASH_ON_DELIVERY_RULE, $websiteId) === self::RULE_NO_CASH;
+    }
+
+    /**
+     * Payment method codes that count as cash on delivery.
      *
      * None when the widget or the option is off.
      *

@@ -7,6 +7,7 @@
                 <enabled>0</enabled>
                 <api_key backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
                 <hide_cash_on_delivery>0</hide_cash_on_delivery>
+                <cash_on_delivery_rule>neither</cash_on_delivery_rule>
                 <cash_payment_methods>cashondelivery</cash_payment_methods>
                 <language>store</language>
                 <height_desktop>600px</height_desktop>

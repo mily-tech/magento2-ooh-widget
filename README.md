@@ -37,7 +37,7 @@ Stores → Configuration → Sales → Mily pickup point widget, per website:
 | Enabled | Yes |
 | API key | Your key from Mily, stored encrypted. Save, then **Test connection**. |
 | Shipping methods | Your shipping methods that should show the widget, e.g. your parcel locker rate. None of your own: use the module's, below |
-| Hide cash on delivery | Yes takes the payment methods you pick (Cash On Delivery by default) off the checkout while the picked pickup point takes neither cash nor card |
+| Hide cash on delivery | Yes takes the payment methods you pick (Cash On Delivery by default) off the checkout while the shopper cannot pay at the picked pickup point: one that takes neither cash nor card, or, if your carrier takes cash on delivery in cash only, one that takes no cash |
 | Widget language | From the store locale (Serbian → `sr`, else `en`), or fixed |
 | Widget height | Desktop (default `600px`) and phone (default `85vh`) |
 | Advanced → API URL, Widget URL | Leave as they are unless Mily asks you to change them; the checkout's CSP allows the Widget URL in `frame-src` |
