@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace Mily\OohWidget\Model\Carrier;
 
+use Magento\Framework\App\Area;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\State;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Quote\Model\Quote\Address\RateRequest;
 use Magento\Quote\Model\Quote\Address\RateResult\ErrorFactory;
 use Magento\Quote\Model\Quote\Address\RateResult\MethodFactory;
@@ -38,6 +41,7 @@ class PickupPoint extends AbstractCarrier implements CarrierInterface
      * @param ResultFactory $rateResultFactory
      * @param MethodFactory $rateMethodFactory
      * @param Config $config
+     * @param State $appState
      * @param array $data
      */
     public function __construct(
@@ -47,6 +51,7 @@ class PickupPoint extends AbstractCarrier implements CarrierInterface
         private readonly ResultFactory $rateResultFactory,
         private readonly MethodFactory $rateMethodFactory,
         private readonly Config $config,
+        private readonly State $appState,
         array $data = []
     ) {
         parent::__construct($scopeConfig, $rateErrorFactory, $logger, $data);
@@ -57,8 +62,7 @@ class PickupPoint extends AbstractCarrier implements CarrierInterface
      */
     public function collectRates(RateRequest $request)
     {
-        // Without the widget the shopper could not pick a point.
-        if (!$this->getConfigFlag('active') || !$this->config->isEnabled((int)$request->getWebsiteId())) {
+        if (!$this->getConfigFlag('active') || !$this->hasWidget($request)) {
             return false;
         }
 
@@ -81,6 +85,33 @@ class PickupPoint extends AbstractCarrier implements CarrierInterface
     public function getAllowedMethods()
     {
         return [self::METHOD_CODE => $this->getConfigData('name')];
+    }
+
+    /**
+     * Whether the shopper can pick a point.
+     *
+     * The widget is on, and this is the storefront's single-address checkout, not an admin order
+     * or a multi-address checkout.
+     *
+     * @param RateRequest $request
+     * @return bool
+     */
+    private function hasWidget(RateRequest $request): bool
+    {
+        if (!$this->config->isEnabled((int)$request->getWebsiteId())) {
+            return false;
+        }
+
+        try {
+            if ($this->appState->getAreaCode() === Area::AREA_ADMINHTML) {
+                return false;
+            }
+        } catch (LocalizedException $e) {
+            return false;
+        }
+        $item = current((array)$request->getAllItems());
+
+        return !($item && $item->getQuote() && $item->getQuote()->getIsMultiShipping());
     }
 
     /**

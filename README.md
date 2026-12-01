@@ -44,8 +44,10 @@ Stores → Configuration → Sales → Mily pickup point widget, per website:
 
 A shop whose only shipping method is delivery to an address can add pickup as a second one:
 Stores → Configuration → Sales → Delivery Methods → Mily pickup point. Set Enabled, the title and
-method name the shopper sees, the price, and optionally the order amount it is free from, the
-countries and the sort order. The widget always shows for it.
+method name the shopper sees (English until you change them), the price, and optionally the order
+amount it is free from, the countries and the sort order. The widget always shows for it. It is
+offered on the storefront's single-address checkout only, not for admin orders or multi-address
+checkout, where no point can be picked.
 
 The key can also be set from the command line, e.g. in a deploy script. Read it from your secret
 store, so it stays out of the script and the shell history:

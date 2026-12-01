@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace Mily\OohWidget\Test\Unit\Model\Carrier;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\State;
+use Magento\Framework\DataObject;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Quote\Model\Quote\Address\RateRequest;
 use Magento\Quote\Model\Quote\Address\RateResult\ErrorFactory;
@@ -35,8 +37,11 @@ class PickupPointTest extends TestCase
      * @param array<string, string|null> $settings `carriers/milyooh/*`
      * @param bool $widgetEnabled
      */
-    private function carrier(array $settings = self::SETTINGS, bool $widgetEnabled = true): PickupPoint
-    {
+    private function carrier(
+        array $settings = self::SETTINGS,
+        bool $widgetEnabled = true,
+        string $area = 'frontend'
+    ): PickupPoint {
         $scopeConfig = $this->createStub(ScopeConfigInterface::class);
         $scopeConfig->method('getValue')->willReturnCallback(
             static fn (string $path): ?string => $settings[str_replace('carriers/milyooh/', '', $path)] ?? null
@@ -58,8 +63,10 @@ class PickupPointTest extends TestCase
         $resultFactory = $this->createStub(ResultFactory::class);
         $resultFactory->method('create')->willReturn($result);
 
-        $config = $this->createStub(Config::class);
-        $config->method('isEnabled')->willReturn($widgetEnabled);
+        $config = $this->createMock(Config::class);
+        $config->method('isEnabled')->with(2)->willReturn($widgetEnabled);
+        $appState = $this->createStub(State::class);
+        $appState->method('getAreaCode')->willReturn($area);
 
         return new PickupPoint(
             $scopeConfig,
@@ -67,13 +74,25 @@ class PickupPointTest extends TestCase
             $this->createStub(LoggerInterface::class),
             $resultFactory,
             $methodFactory,
-            $config
+            $config,
+            $appState
         );
+    }
+
+    /**
+     * A rate request from website 2.
+     *
+     * @param array<string, mixed> $data
+     * @return RateRequest
+     */
+    private function request(array $data = []): RateRequest
+    {
+        return new RateRequest($data + ['website_id' => 2]);
     }
 
     public function testOffersTheMethodAtItsPrice(): void
     {
-        $this->assertInstanceOf(Result::class, $this->carrier()->collectRates(new RateRequest()));
+        $this->assertInstanceOf(Result::class, $this->carrier()->collectRates($this->request()));
 
         $this->assertSame('milyooh', $this->rate->getData('carrier'));
         $this->assertSame('Pickup point', $this->rate->getData('carrier_title'));
@@ -84,12 +103,34 @@ class PickupPointTest extends TestCase
 
     public function testOffersNothingWhenItIsOff(): void
     {
-        $this->assertFalse($this->carrier(['active' => '0'] + self::SETTINGS)->collectRates(new RateRequest()));
+        $this->assertFalse($this->carrier(['active' => '0'] + self::SETTINGS)->collectRates($this->request()));
     }
 
     public function testOffersNothingWhenTheWidgetIsOff(): void
     {
-        $this->assertFalse($this->carrier(self::SETTINGS, false)->collectRates(new RateRequest()));
+        $this->assertFalse($this->carrier(self::SETTINGS, false)->collectRates($this->request()));
+    }
+
+    public function testOffersNothingForAnAdminOrder(): void
+    {
+        $this->assertFalse($this->carrier(self::SETTINGS, true, 'adminhtml')->collectRates($this->request()));
+    }
+
+    public function testOffersNothingOnAMultiAddressCheckout(): void
+    {
+        $item = new DataObject(['quote' => new DataObject(['is_multi_shipping' => 1])]);
+
+        $this->assertFalse($this->carrier()->collectRates($this->request(['all_items' => [$item]])));
+    }
+
+    public function testOffersTheMethodForACartOnTheSingleAddressCheckout(): void
+    {
+        $item = new DataObject(['quote' => new DataObject(['is_multi_shipping' => 0])]);
+
+        $this->assertInstanceOf(
+            Result::class,
+            $this->carrier()->collectRates($this->request(['all_items' => [$item]]))
+        );
     }
 
     /**
@@ -101,7 +142,7 @@ class PickupPointTest extends TestCase
     public function testIsFreeFromTheOrderAmountOrByACartRule(?string $freeFrom, array $request, float $price): void
     {
         $this->carrier(['free_shipping_subtotal' => $freeFrom] + self::SETTINGS)
-            ->collectRates(new RateRequest($request));
+            ->collectRates($this->request($request));
 
         $this->assertSame($price, $this->rate->getData('price'));
     }
