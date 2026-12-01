@@ -60,9 +60,8 @@ bin/magento config:set --scope=websites --scope-code=base mily_ooh/general/api_k
 
 When the shopper selects one of the configured shipping methods, the widget opens under the
 shipping methods. "Next" stays blocked until they pick a point. If the widget cannot load, it hides
-and asks the shopper to choose another delivery method. A point picked or changed after the
-checkout saved the shipping information is saved at once, the order is placed only once it is,
-and the point is sent with the order too, so the order has the last one picked.
+and asks the shopper to choose another delivery method. The order has the last point
+picked, also when the shopper changes it after the checkout saved the shipping information.
 
 ## Where the point is
 
@@ -147,7 +146,7 @@ Checks:
 
 ```bash
 docker compose -f dev/docker-compose.yml exec php vendor/bin/phpunit -c /module/phpunit.xml.dist
-docker compose -f dev/docker-compose.yml exec php vendor/bin/phpcs --standard=Magento2 --extensions=php,phtml,xml,less --ignore=/module/dev,/module/vendor /module
+docker compose -f dev/docker-compose.yml exec php vendor/bin/phpcs --standard=Magento2 --extensions=php,phtml,xml,less --ignore=/module/dev,/module/vendor,/module/node_modules /module
 docker compose -f dev/docker-compose.yml exec -u www-data php php /module/dev/check-session.php
 ```
 

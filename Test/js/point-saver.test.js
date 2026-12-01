@@ -108,6 +108,41 @@ describe('point-saver', () => {
         assert.equal(state(t.saver.whenSaved()), 'resolved');
     });
 
+    it('does not take a failed shipping save as saved', () => {
+        const t = setUp();
+        t.pickupPoint.point(point('A'));
+        t.last().succeed({ saved: false });
+
+        t.shippingSave('A', 500)();
+        const saved = t.saver.whenSaved();
+
+        assert.deepEqual(t.saves(), ['A', 'A']);
+        assert.equal(state(saved), 'pending');
+    });
+
+    it('does not take a point the server left unsaved as saved', () => {
+        const t = setUp();
+        t.pickupPoint.point(point('A'));
+        t.last().succeed({ saved: false });
+
+        const saved = t.saver.whenSaved();
+        assert.deepEqual(t.saves(), ['A', 'A']);
+
+        t.last().succeed({ saved: false });
+        assert.equal(state(saved), 'rejected');
+    });
+
+    it('lets an order through after a saved point is cleared', () => {
+        const t = setUp();
+        t.pickupPoint.point(point('A'));
+        t.last().succeed({ saved: true });
+
+        t.pickupPoint.point(null);
+
+        assert.equal(state(t.saver.whenSaved()), 'resolved');
+        assert.deepEqual(t.saves(), ['A']);
+    });
+
     it('sends a failed save once more, then stops', () => {
         const t = setUp();
         t.pickupPoint.point(point('A'));

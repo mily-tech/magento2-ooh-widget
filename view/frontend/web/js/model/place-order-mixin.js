@@ -1,17 +1,15 @@
 /**
- * For a method that shows the widget, places the order only once the quote has the point the
- * shopper picked, and sends that point with the order: the server puts it on the quote the order
- * is built from, whatever another request saved there meanwhile.
+ * For a method that shows the widget, sends the picked point with the order; QuotePoint on the
+ * server says why. Waits for the saves in flight first, so the payment methods the server checks
+ * the order against are the ones for that point.
  */
 define([
     'jquery',
     'mage/utils/wrapper',
     'Magento_Checkout/js/model/full-screen-loader',
-    'Magento_Ui/js/model/messageList',
     'Mily_OohWidget/js/model/pickup-point',
-    'Mily_OohWidget/js/model/point-saver',
-    'mage/translate'
-], function ($, wrapper, fullScreenLoader, globalMessageList, pickupPoint, pointSaver, $t) {
+    'Mily_OohWidget/js/model/point-saver'
+], function ($, wrapper, fullScreenLoader, pickupPoint, pointSaver) {
     'use strict';
 
     /**
@@ -37,23 +35,23 @@ define([
 
     return function (placeOrder) {
         return wrapper.wrap(placeOrder, function (originalPlaceOrder, serviceUrl, payload, messageContainer) {
+            var placed = $.Deferred();
+
             if (!pickupPoint.required()) {
                 return originalPlaceOrder(serviceUrl, payload, messageContainer);
             }
             fullScreenLoader.startLoader();
 
-            return pointSaver.whenSaved().always(function () {
+            // A point that could not be saved on its own still goes with the order.
+            pointSaver.whenSaved().always(function () {
                 // The loader counts its starts, and placing the order starts and stops its own.
                 fullScreenLoader.stopLoader();
-            }).then(function () {
-                return originalPlaceOrder(serviceUrl, withPoint(payload), messageContainer);
-            }, function () {
-                (messageContainer || globalMessageList).addErrorMessage({
-                    message: $t('The pickup point could not be saved. Select it again.')
-                });
-
-                return $.Deferred().reject();
+                originalPlaceOrder(serviceUrl, withPoint(payload), messageContainer)
+                    .done(placed.resolve)
+                    .fail(placed.reject);
             });
+
+            return placed.promise();
         });
     };
 });
