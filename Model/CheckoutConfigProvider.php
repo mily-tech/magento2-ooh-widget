@@ -41,6 +41,7 @@ class CheckoutConfigProvider implements ConfigProviderInterface
                 'heightDesktop' => $this->config->getHeightDesktop($websiteId),
                 'heightMobile' => $this->config->getHeightMobile($websiteId),
                 'sessionUrl' => $this->url->getUrl('mily_ooh/session/create'),
+                'pointUrl' => $this->url->getUrl('mily_ooh/point/save'),
             ],
         ];
     }

@@ -52,7 +52,8 @@ bin/magento config:set --scope=websites --scope-code=base mily_ooh/general/api_k
 
 When the shopper selects one of the configured shipping methods, the widget opens under the
 shipping methods. "Next" stays blocked until they pick a point. If the widget cannot load, it hides
-and asks the shopper to choose another delivery method.
+and asks the shopper to choose another delivery method. A point picked or changed after the
+checkout saved the shipping information is saved at once, so the order has the last one picked.
 
 ## Where the point is
 

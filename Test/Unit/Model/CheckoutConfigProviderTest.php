@@ -26,7 +26,9 @@ class CheckoutConfigProviderTest extends TestCase
         $config->method('getHeightMobile')->willReturn('85vh');
 
         $url = $this->createStub(UrlInterface::class);
-        $url->method('getUrl')->willReturn('https://shop.example/mily_ooh/session/create/');
+        $url->method('getUrl')->willReturnCallback(
+            static fn (string $route): string => 'https://shop.example/' . $route . '/'
+        );
 
         return new CheckoutConfigProvider($config, $storeManager, $url);
     }
@@ -41,6 +43,7 @@ class CheckoutConfigProviderTest extends TestCase
                     'heightDesktop' => '600px',
                     'heightMobile' => '85vh',
                     'sessionUrl' => 'https://shop.example/mily_ooh/session/create/',
+                    'pointUrl' => 'https://shop.example/mily_ooh/point/save/',
                 ],
             ],
             $this->provider(true)->getConfig()
