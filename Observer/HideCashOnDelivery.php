@@ -34,12 +34,18 @@ class HideCashOnDelivery implements ObserverInterface
 
         // A quote without a point has null here, not 0.
         $payByCash = $quote->getData('mily_point_pay_by_cash');
-        if (!$quote->getData('mily_point_id') || $payByCash === null || (int)$payByCash !== 0) {
+        if ($payByCash === null || (int)$payByCash !== 0 || $quote->getIsMultiShipping()) {
             return;
         }
 
         $websiteId = (int)$quote->getStore()->getWebsiteId();
-        if (in_array($method->getCode(), $this->config->getCashPaymentMethods($websiteId), true)) {
+        if (!in_array($method->getCode(), $this->config->getCashPaymentMethods($websiteId), true)) {
+            return;
+        }
+
+        // The point may be left from a shipping method the shopper has moved away from.
+        $shippingMethod = $quote->getShippingAddress()->getShippingMethod();
+        if (in_array($shippingMethod, $this->config->getShippingMethods($websiteId), true)) {
             $result->setData('is_available', false);
         }
     }

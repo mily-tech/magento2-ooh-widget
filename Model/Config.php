@@ -103,8 +103,9 @@ class Config
     }
 
     /**
-     * Payment method codes to hide for a pickup point that takes no cash; none when the widget or
-     * the option is off.
+     * Payment method codes to hide for a pickup point that takes no cash.
+     *
+     * None when the widget or the option is off.
      *
      * @param int|null $websiteId
      * @return string[]

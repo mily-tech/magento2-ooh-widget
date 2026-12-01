@@ -7,6 +7,7 @@ use Magento\Framework\DataObject;
 use Magento\Framework\Event\Observer;
 use Magento\Payment\Model\MethodInterface;
 use Magento\Quote\Model\Quote;
+use Magento\Quote\Model\Quote\Address;
 use Magento\Store\Api\Data\StoreInterface;
 use Mily\OohWidget\Model\Config;
 use Mily\OohWidget\Observer\HideCashOnDelivery;
@@ -17,32 +18,43 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class HideCashOnDeliveryTest extends TestCase
 {
+    private const NO_CASH = ['mily_point_id' => 'BG-1', 'mily_point_pay_by_cash' => '0'];
+
     /**
-     * @param array<string, mixed> $point the quote's point columns
+     * Whether the method is available after the observer, on website 2 with `pickup_pickup` showing
+     * the widget.
+     *
+     * @param array<string, mixed> $quoteData the quote's point columns and flags
      * @param string $method
-     * @param bool $available what an earlier observer left
      * @param string[] $cashMethods
+     * @param string $shippingMethod
+     * @param bool $available what an earlier observer left
      * @return bool
      */
     private function isAvailable(
-        array $point,
+        array $quoteData,
         string $method = 'cashondelivery',
-        bool $available = true,
-        array $cashMethods = ['cashondelivery']
+        array $cashMethods = ['cashondelivery'],
+        string $shippingMethod = 'pickup_pickup',
+        bool $available = true
     ): bool {
         $store = $this->createStub(StoreInterface::class);
         $store->method('getWebsiteId')->willReturn(2);
+        $address = $this->createStub(Address::class);
+        $address->method('getShippingMethod')->willReturn($shippingMethod);
         $quote = $this->getMockBuilder(Quote::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['getStore'])
+            ->onlyMethods(['getStore', 'getShippingAddress'])
             ->getMock();
         $quote->method('getStore')->willReturn($store);
-        $quote->addData($point);
+        $quote->method('getShippingAddress')->willReturn($address);
+        $quote->addData($quoteData);
 
         $methodInstance = $this->createStub(MethodInterface::class);
         $methodInstance->method('getCode')->willReturn($method);
-        $config = $this->createStub(Config::class);
-        $config->method('getCashPaymentMethods')->willReturn($cashMethods);
+        $config = $this->createMock(Config::class);
+        $config->method('getCashPaymentMethods')->with(2)->willReturn($cashMethods);
+        $config->method('getShippingMethods')->with(2)->willReturn(['pickup_pickup']);
         $result = new DataObject(['is_available' => $available]);
 
         (new HideCashOnDelivery($config))->execute(
@@ -54,44 +66,54 @@ class HideCashOnDeliveryTest extends TestCase
 
     public function testHidesACashMethodForAPointThatTakesNoCash(): void
     {
-        $this->assertFalse($this->isAvailable(['mily_point_id' => 'BG-1', 'mily_point_pay_by_cash' => '0']));
+        $this->assertFalse($this->isAvailable(self::NO_CASH));
     }
 
     /**
-     * @param array<string, mixed> $point
+     * @param array<string, mixed> $quoteData
      * @param string $method
      * @param string[] $cashMethods
+     * @param string $shippingMethod
      */
     #[DataProvider('keptProvider')]
-    public function testKeepsTheMethod(array $point, string $method, array $cashMethods): void
-    {
-        $this->assertTrue($this->isAvailable($point, $method, true, $cashMethods));
+    public function testKeepsTheMethod(
+        array $quoteData,
+        string $method = 'cashondelivery',
+        array $cashMethods = ['cashondelivery'],
+        string $shippingMethod = 'pickup_pickup'
+    ): void {
+        $this->assertTrue($this->isAvailable($quoteData, $method, $cashMethods, $shippingMethod));
     }
 
     /**
-     * @return array<string, array{array<string, mixed>, string, string[]}>
+     * @return array<string, array<int, mixed>>
      */
     public static function keptProvider(): array
     {
-        $noCash = ['mily_point_id' => 'BG-1', 'mily_point_pay_by_cash' => 0];
-
         return [
-            'the point takes cash' => [
-                ['mily_point_id' => 'BG-1', 'mily_point_pay_by_cash' => 1],
+            'the point takes cash' => [['mily_point_id' => 'BG-1', 'mily_point_pay_by_cash' => 1]],
+            'no point on the quote' => [[]],
+            'another payment method' => [self::NO_CASH, 'checkmo'],
+            'the option is off' => [self::NO_CASH, 'cashondelivery', []],
+            'a point left from another shipping method' => [
+                self::NO_CASH,
                 'cashondelivery',
                 ['cashondelivery'],
+                'flatrate_flatrate',
             ],
-            'no point on the quote' => [[], 'cashondelivery', ['cashondelivery']],
-            'another payment method' => [$noCash, 'checkmo', ['cashondelivery']],
-            'the option is off' => [$noCash, 'cashondelivery', []],
+            'a multi-address checkout' => [self::NO_CASH + ['is_multi_shipping' => 1]],
         ];
     }
 
     public function testLeavesAMethodAnotherObserverHid(): void
     {
-        $this->assertFalse(
-            $this->isAvailable(['mily_point_id' => 'BG-1', 'mily_point_pay_by_cash' => 1], 'cashondelivery', false)
-        );
+        $this->assertFalse($this->isAvailable(
+            ['mily_point_id' => 'BG-1', 'mily_point_pay_by_cash' => 1],
+            'cashondelivery',
+            ['cashondelivery'],
+            'pickup_pickup',
+            false
+        ));
     }
 
     public function testIgnoresACheckWithoutAQuote(): void
