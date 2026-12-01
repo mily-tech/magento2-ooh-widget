@@ -1,6 +1,5 @@
 /**
- * The checkout's pickup point state, shared by the widget view, the shipping step check and the
- * payload that saves the shipping information.
+ * The checkout's pickup point state, shared by the module's checkout scripts.
  */
 define(['ko'], function (ko) {
     'use strict';

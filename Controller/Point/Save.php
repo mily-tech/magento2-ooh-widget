@@ -17,8 +17,7 @@ use Mily\OohWidget\Model\Point;
 use Mily\OohWidget\Model\PointValidator;
 
 /**
- * POST /mily_ooh/point/save: the point the shopper picked, for a quote whose shipping information
- * is already saved.
+ * POST /mily_ooh/point/save: the point the shopper picked.
  *
  * A checkout that saves the shipping information before the shopper picks or changes the point
  * (one step checkouts) never sends it again, so the point is saved here. Answers { saved }: false

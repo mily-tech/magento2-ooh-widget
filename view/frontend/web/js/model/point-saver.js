@@ -1,16 +1,13 @@
 /**
  * Keeps the point saved on the quote the one the shopper picked last.
  *
- * The point travels with the shipping information. A checkout that saves that before the shopper
- * picks or changes the point (one step checkouts) does not send it again, so every point the
- * server does not have yet is posted on its own: after a selection, and after a shipping
- * information save that carried an older one. One request at a time, the last selection wins, and
- * a failed request is sent once more.
+ * The point travels with the shipping information, and a checkout that saves that before the
+ * shopper picks or changes the point (one step checkouts) does not send it again. So a point the
+ * server does not have is posted on its own: one request at a time, last selection wins, one retry.
  */
 define([
     'jquery',
-    'Mily_OohWidget/js/model/pickup-point',
-    'mage/cookies'
+    'Mily_OohWidget/js/model/pickup-point'
 ], function ($, pickupPoint) {
     'use strict';
 
@@ -19,6 +16,7 @@ define([
         savedKey = null,
         failedKey = null,
         saving = false,
+        shippingSaves = 0,
         shippingSavedMeanwhile = false,
         waiting = [];
 
@@ -48,6 +46,20 @@ define([
         return key(attributes && attributes['mily_ooh_point']);
     }
 
+    /**
+     * @param {Object} settings
+     * @return {Boolean}
+     */
+    function savesShipping(settings) {
+        return settings.url.indexOf('/shipping-information') !== -1;
+    }
+
+    function recheckWaiting() {
+        waiting.splice(0).forEach(function (check) {
+            check();
+        });
+    }
+
     function save() {
         var point = pickupPoint.point(),
             pointKey = key(point),
@@ -65,7 +77,6 @@ define([
             dataType: 'json',
             timeout: SAVE_TIMEOUT_MS,
             data: {
-                'form_key': $.mage.cookies.get('form_key'),
                 point: {
                     id: point.id,
                     carrier: point.carrier,
@@ -79,6 +90,8 @@ define([
                 }
             }
         }).done(function (data) {
+            failedKey = null;
+
             if (data && data.saved === true) {
                 savedKey = pointKey;
             }
@@ -96,15 +109,13 @@ define([
             if (shippingSavedMeanwhile || retry || key(pickupPoint.point()) !== pointKey) {
                 save();
             }
-            waiting.splice(0).forEach(function (check) {
-                check();
-            });
+            recheckWaiting();
         });
     }
 
     /**
-     * Resolves once the quote has the point the shopper sees, after the requests in flight and one
-     * more try if they left it unsaved; rejects when it still does not, or when there is no point.
+     * Resolves once nothing is in flight and the quote has the point the shopper sees, or there is
+     * none to save; tries once more if it is unsaved, and rejects when it still is.
      *
      * @return {jQuery.Promise}
      */
@@ -115,11 +126,11 @@ define([
         (function check() {
             var point = pickupPoint.point();
 
-            if (point && key(point) === savedKey) {
-                result.resolve();
-            } else if (saving) {
+            if (saving || shippingSaves > 0) {
                 waiting.push(check);
-            } else if (point && !tried) {
+            } else if (!point || key(point) === savedKey) {
+                result.resolve();
+            } else if (!tried) {
                 tried = true;
                 save();
                 waiting.push(check);
@@ -133,15 +144,22 @@ define([
 
     pickupPoint.point.subscribe(save);
 
-    $(document).on('ajaxComplete', function (event, xhr, settings) {
-        if (xhr.status !== 200 || typeof settings.url !== 'string' ||
-            settings.url.indexOf('/shipping-information') === -1
-        ) {
+    $(document).on('ajaxSend', function (event, xhr, settings) {
+        if (savesShipping(settings)) {
+            shippingSaves += 1;
+        }
+    }).on('ajaxComplete', function (event, xhr, settings) {
+        if (!savesShipping(settings)) {
             return;
         }
-        shippingSavedMeanwhile = saving;
-        savedKey = sentKey(settings.data);
-        save();
+        shippingSaves = Math.max(0, shippingSaves - 1);
+
+        if (xhr.status === 200) {
+            shippingSavedMeanwhile = saving;
+            savedKey = sentKey(settings.data);
+            save();
+        }
+        recheckWaiting();
     });
 
     return {

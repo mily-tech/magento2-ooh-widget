@@ -1,6 +1,6 @@
 /**
- * Places the order only once the quote has the point the shopper sees, for a method that shows the
- * widget: the order takes the point from the quote.
+ * For a method that shows the widget, places the order only once the quote has the point the
+ * shopper picked: the order takes the point from the quote.
  */
 define([
     'jquery',
@@ -21,9 +21,7 @@ define([
                 return originalPlaceOrder(serviceUrl, payload, messageContainer);
             }, function () {
                 messageContainer.addErrorMessage({
-                    message: pickupPoint.point() ?
-                        $t('The pickup point could not be saved. Select it again.') :
-                        $t('Select pickup point')
+                    message: $t('The pickup point could not be saved. Select it again.')
                 });
 
                 return $.Deferred().reject();
