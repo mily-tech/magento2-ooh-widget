@@ -9,15 +9,20 @@ define([
 
     return function (Shipping) {
         return Shipping.extend({
-            /** @inheritdoc */
-            validateShippingInformation: function () {
+            /**
+             * @param {Boolean} [hideError] a checkout that validates in the background passes true
+             * @return {Boolean}
+             */
+            validateShippingInformation: function (hideError) {
                 if (pickupPoint.required() && !pickupPoint.point()) {
-                    this.errorValidationMessage($t('Select pickup point'));
+                    if (!hideError) {
+                        this.errorValidationMessage($t('Select pickup point'));
+                    }
 
                     return false;
                 }
 
-                return this._super();
+                return this._super(hideError);
             }
         });
     };
