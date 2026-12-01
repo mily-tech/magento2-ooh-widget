@@ -55,6 +55,31 @@ class PointValidatorTest extends TestCase
     }
 
     /**
+     * @param mixed $kind
+     */
+    #[DataProvider('unknownKinds')]
+    public function testLeavesOutAKindItDoesNotKnow($kind): void
+    {
+        $columns = (new PointValidator())->toColumns($this->point(['kind' => $kind]));
+
+        $this->assertNull($columns['mily_point_kind']);
+        $this->assertSame('BG-1042', $columns['mily_point_id']);
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function unknownKinds(): array
+    {
+        return [
+            'a kind added later' => ['drone'],
+            'empty' => [''],
+            'missing' => [null],
+            'not text' => [['parcel_locker']],
+        ];
+    }
+
+    /**
      * @return array<string, array{array<string, mixed>}>
      */
     public static function invalidPoints(): array
@@ -66,7 +91,6 @@ class PointValidatorTest extends TestCase
             'no carrier' => [['carrier' => null]],
             'id too long' => [['id' => str_repeat('a', 65)]],
             'name too long' => [['name' => str_repeat('a', 256)]],
-            'unknown kind' => [['kind' => 'drone']],
             'array address' => [['address' => ['x']]],
             'name that is not UTF-8' => [['name' => "Paketomat \xC3\x28"]],
             'address with a line break' => [['address' => "Bulevar 73\nBeograd"]],

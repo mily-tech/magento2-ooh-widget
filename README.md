@@ -68,8 +68,9 @@ is, so the order has the last one picked.
 
 On the quote and the order, in `mily_point_id`, `mily_point_carrier`, `mily_point_name`,
 `mily_point_address`, `mily_point_town`, `mily_point_town_id`, `mily_point_kind`
-(`parcel_locker` or `parcel_shop`), `mily_point_pay_by_cash` and `mily_point_pay_by_card`. A point
-is identified by carrier and ID together. It shows in:
+(`parcel_locker` or `parcel_shop`, empty for any other), `mily_point_pay_by_cash` and
+`mily_point_pay_by_card`. A point is identified by carrier and ID together. An order has it only
+when its shipping method shows the widget. It shows in:
 
 - the admin order view and the customer's and guest's order view;
 - the order confirmation and shipment emails, under the items, with no template change;

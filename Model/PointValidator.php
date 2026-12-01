@@ -44,11 +44,10 @@ class PointValidator
             $columns[$column] = $this->text($point->$getter(), $maxLength, $required);
         }
 
+        // A kind this version does not know is left out, not refused: a new one at Mily must not
+        // stop the checkout.
         $kind = $point->getKind();
-        if ($kind !== null && !in_array($kind, self::KINDS, true)) {
-            throw $this->invalid();
-        }
-        $columns['mily_point_kind'] = $kind;
+        $columns['mily_point_kind'] = in_array($kind, self::KINDS, true) ? $kind : null;
         $columns['mily_point_pay_by_cash'] = $point->getPayByCash() ? 1 : 0;
         $columns['mily_point_pay_by_card'] = $point->getPayByCard() ? 1 : 0;
 
