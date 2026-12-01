@@ -20,10 +20,12 @@ define([
             }
             fullScreenLoader.startLoader();
 
-            return pointSaver.whenSaved().then(function () {
+            return pointSaver.whenSaved().always(function () {
+                // The loader counts its starts, and placing the order starts and stops its own.
+                fullScreenLoader.stopLoader();
+            }).then(function () {
                 return originalPlaceOrder(serviceUrl, payload, messageContainer);
             }, function () {
-                fullScreenLoader.stopLoader();
                 (messageContainer || globalMessageList).addErrorMessage({
                     message: $t('The pickup point could not be saved. Select it again.')
                 });
