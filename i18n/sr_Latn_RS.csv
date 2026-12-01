@@ -30,7 +30,7 @@ Enabled,Uključeno
 "Shipping methods","Načini dostave"
 "The widget shows when the shopper selects one of these.","Widget se prikazuje kada kupac izabere jedan od ovih."
 "Hide cash on delivery","Sakrij plaćanje pouzećem"
-"When the pickup point the shopper picked does not take cash.","Kada mesto preuzimanja koje je kupac izabrao ne prima gotovinu."
+"When the pickup point the shopper picked takes neither cash nor card.","Kada mesto preuzimanja koje je kupac izabrao ne prima ni gotovinu ni karticu."
 "Cash on delivery payment methods","Načini plaćanja pouzećem"
 "Widget language","Jezik widgeta"
 "Widget height on desktop","Visina widgeta na računaru"

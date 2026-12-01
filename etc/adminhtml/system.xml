@@ -36,7 +36,7 @@
                 <field id="hide_cash_on_delivery" translate="label comment" type="select" sortOrder="32"
                        showInDefault="1" showInWebsite="1">
                     <label>Hide cash on delivery</label>
-                    <comment>When the pickup point the shopper picked does not take cash.</comment>
+                    <comment>When the pickup point the shopper picked takes neither cash nor card.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
                 <field id="cash_payment_methods" translate="label" type="multiselect" sortOrder="34"

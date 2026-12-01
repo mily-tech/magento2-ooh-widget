@@ -30,7 +30,7 @@ Enabled,Enabled
 "Shipping methods","Shipping methods"
 "The widget shows when the shopper selects one of these.","The widget shows when the shopper selects one of these."
 "Hide cash on delivery","Hide cash on delivery"
-"When the pickup point the shopper picked does not take cash.","When the pickup point the shopper picked does not take cash."
+"When the pickup point the shopper picked takes neither cash nor card.","When the pickup point the shopper picked takes neither cash nor card."
 "Cash on delivery payment methods","Cash on delivery payment methods"
 "Widget language","Widget language"
 "Widget height on desktop","Widget height on desktop"

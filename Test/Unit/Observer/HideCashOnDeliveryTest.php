@@ -18,7 +18,11 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class HideCashOnDeliveryTest extends TestCase
 {
-    private const NO_CASH = ['mily_point_id' => 'BG-1', 'mily_point_pay_by_cash' => '0'];
+    private const NO_PAYMENT = [
+        'mily_point_id' => 'BG-1',
+        'mily_point_pay_by_cash' => '0',
+        'mily_point_pay_by_card' => '0',
+    ];
 
     /**
      * Whether the method is available after the observer, on website 2 with `pickup_pickup` showing
@@ -64,9 +68,9 @@ class HideCashOnDeliveryTest extends TestCase
         return $result->getData('is_available');
     }
 
-    public function testHidesACashMethodForAPointThatTakesNoCash(): void
+    public function testHidesTheMethodForAPointThatTakesNeitherCashNorCard(): void
     {
-        $this->assertFalse($this->isAvailable(self::NO_CASH));
+        $this->assertFalse($this->isAvailable(self::NO_PAYMENT));
     }
 
     /**
@@ -91,17 +95,18 @@ class HideCashOnDeliveryTest extends TestCase
     public static function keptProvider(): array
     {
         return [
-            'the point takes cash' => [['mily_point_id' => 'BG-1', 'mily_point_pay_by_cash' => 1]],
+            'the point takes cash' => [['mily_point_pay_by_cash' => 1] + self::NO_PAYMENT],
+            'the point takes card only' => [['mily_point_pay_by_card' => '1'] + self::NO_PAYMENT],
             'no point on the quote' => [[]],
-            'another payment method' => [self::NO_CASH, 'checkmo'],
-            'the option is off' => [self::NO_CASH, 'cashondelivery', []],
+            'another payment method' => [self::NO_PAYMENT, 'checkmo'],
+            'the option is off' => [self::NO_PAYMENT, 'cashondelivery', []],
             'a point left from another shipping method' => [
-                self::NO_CASH,
+                self::NO_PAYMENT,
                 'cashondelivery',
                 ['cashondelivery'],
                 'flatrate_flatrate',
             ],
-            'a multi-address checkout' => [self::NO_CASH + ['is_multi_shipping' => 1]],
+            'a multi-address checkout' => [self::NO_PAYMENT + ['is_multi_shipping' => 1]],
         ];
     }
 

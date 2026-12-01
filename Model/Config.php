@@ -103,7 +103,7 @@ class Config
     }
 
     /**
-     * Payment method codes to hide for a pickup point that takes no cash.
+     * Payment method codes to hide for a pickup point that takes neither cash nor card.
      *
      * None when the widget or the option is off.
      *
