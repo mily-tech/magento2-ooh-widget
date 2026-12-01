@@ -71,8 +71,7 @@ class PointValidator
     }
 
     /**
-     * Valid UTF-8 text within its length and without control characters, or null when empty and
-     * optional.
+     * Valid UTF-8 text within its length, without control characters; null when empty and optional.
      *
      * @param mixed $value
      * @param int $maxLength

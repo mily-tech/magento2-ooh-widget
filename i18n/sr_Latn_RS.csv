@@ -33,7 +33,7 @@ Enabled,Uključeno
 "When the pickup point the shopper picked takes neither cash nor card.","Kada mesto preuzimanja koje je kupac izabrao ne prima ni gotovinu ni karticu."
 "Cash on delivery payment methods","Načini plaćanja pouzećem"
 "Mily pickup point","Mily mesto preuzimanja"
-"A shipping method for pickup at a parcel locker or parcel shop. The Mily widget always shows for it.","Način dostave za preuzimanje u paketomatu ili paket-šopu. Mily widget se za njega uvek prikazuje."
+"Pickup at a parcel locker or parcel shop. The Mily widget always shows for it.","Preuzimanje u paketomatu ili paket-šopu. Mily widget se za njega uvek prikazuje."
 "Free from order amount","Besplatno od iznosa porudžbine"
 "Subtotal after discounts, with tax. Leave empty to always charge the price.","Međuzbir posle popusta, sa porezom. Ostavite prazno da se cena uvek naplaćuje."
 "Widget language","Jezik widgeta"

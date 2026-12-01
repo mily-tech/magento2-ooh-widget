@@ -96,8 +96,9 @@ class Config
     }
 
     /**
-     * Shipping method codes (`carrier_method`) that show the widget: the ones from the settings and
-     * the module's own method when it is on.
+     * Shipping method codes (`carrier_method`) that show the widget.
+     *
+     * The ones from the settings, and the module's own method when it is on.
      *
      * @param int|null $websiteId
      * @return string[]

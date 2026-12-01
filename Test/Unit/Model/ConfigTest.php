@@ -102,7 +102,10 @@ class ConfigTest extends TestCase
                 Config::XML_OWN_METHOD_ACTIVE => '1',
             ])->getShippingMethods()
         );
-        $this->assertSame(['milyooh_pickup'], $this->config([Config::XML_OWN_METHOD_ACTIVE => '1'])->getShippingMethods());
+        $this->assertSame(
+            ['milyooh_pickup'],
+            $this->config([Config::XML_OWN_METHOD_ACTIVE => '1'])->getShippingMethods()
+        );
     }
 
     public function testWidgetLocaleIsFixedOrFromTheStoreLocale(): void
