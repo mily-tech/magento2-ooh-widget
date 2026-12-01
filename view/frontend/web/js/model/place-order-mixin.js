@@ -5,10 +5,12 @@
 define([
     'jquery',
     'mage/utils/wrapper',
+    'Magento_Checkout/js/model/full-screen-loader',
+    'Magento_Ui/js/model/messageList',
     'Mily_OohWidget/js/model/pickup-point',
     'Mily_OohWidget/js/model/point-saver',
     'mage/translate'
-], function ($, wrapper, pickupPoint, pointSaver, $t) {
+], function ($, wrapper, fullScreenLoader, globalMessageList, pickupPoint, pointSaver, $t) {
     'use strict';
 
     return function (placeOrder) {
@@ -16,11 +18,13 @@ define([
             if (!pickupPoint.required()) {
                 return originalPlaceOrder(serviceUrl, payload, messageContainer);
             }
+            fullScreenLoader.startLoader();
 
             return pointSaver.whenSaved().then(function () {
                 return originalPlaceOrder(serviceUrl, payload, messageContainer);
             }, function () {
-                messageContainer.addErrorMessage({
+                fullScreenLoader.stopLoader();
+                (messageContainer || globalMessageList).addErrorMessage({
                     message: $t('The pickup point could not be saved. Select it again.')
                 });
 

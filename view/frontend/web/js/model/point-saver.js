@@ -96,6 +96,8 @@ define([
                 savedKey = pointKey;
             }
         }).fail(function () {
+            // The server may have applied it all the same.
+            savedKey = null;
             retry = failedKey !== pointKey;
             failedKey = pointKey;
         }).always(function () {
@@ -132,8 +134,8 @@ define([
                 result.resolve();
             } else if (!tried) {
                 tried = true;
-                save();
                 waiting.push(check);
+                save();
             } else {
                 result.reject();
             }
@@ -152,6 +154,7 @@ define([
         if (!savesShipping(settings)) {
             return;
         }
+        // A request stopped before it was sent completes without an ajaxSend.
         shippingSaves = Math.max(0, shippingSaves - 1);
 
         if (xhr.status === 200) {
