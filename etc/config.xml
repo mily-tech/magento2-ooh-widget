@@ -17,5 +17,15 @@
                 <widget_url>https://ooh-widget.milytech.com</widget_url>
             </advanced>
         </mily_ooh>
+        <carriers>
+            <milyooh>
+                <active>0</active>
+                <model>Mily\OohWidget\Model\Carrier\PickupPoint</model>
+                <title>Pickup point</title>
+                <name>Parcel locker or parcel shop</name>
+                <price>0</price>
+                <sallowspecific>0</sallowspecific>
+            </milyooh>
+        </carriers>
     </default>
 </config>
