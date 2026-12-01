@@ -151,8 +151,15 @@ docker compose -f dev/docker-compose.yml exec php vendor/bin/phpcs --standard=Ma
 docker compose -f dev/docker-compose.yml exec -u www-data php php /module/dev/check-session.php
 ```
 
-CI (`.github/workflows/ci.yml`) runs the first two on every pull request, the coding standard for
-errors only.
+The checkout scripts' tests run on the host, with Node 22:
+
+```bash
+npm ci
+npm test
+```
+
+CI (`.github/workflows/ci.yml`) runs PHPUnit, the coding standard (errors only) and the script
+tests on every pull request.
 
 ## License
 
