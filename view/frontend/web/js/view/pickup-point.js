@@ -30,7 +30,9 @@ define([
         // Room for the widget's list beside its map; set here, since a theme may not load the
         // module's styles.
         WINDOW_WIDTH = 'min(1100px, 94%)',
-        WINDOW_FRAME_HEIGHT = 'min(720px, calc(100vh - 220px))';
+        WINDOW_FRAME_HEIGHT = 'min(720px, calc(100vh - 220px))',
+        // The same space on every side of the widget, inside the window.
+        WINDOW_PADDING = '24px';
 
     /**
      * @param {Number} width the space the widget gets
@@ -190,6 +192,10 @@ define([
                 marginLeft: 'auto',
                 marginRight: 'auto'
             });
+            $(element).closest('.modal-inner-wrap').find('.modal-header').css({
+                padding: WINDOW_PADDING + ' ' + WINDOW_PADDING + ' 0'
+            });
+            $(element).closest('.modal-content').css({padding: WINDOW_PADDING});
         },
 
         /**
