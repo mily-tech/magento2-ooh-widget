@@ -11,7 +11,7 @@ is yours.
 ## Requirements
 
 - Magento Open Source or Adobe Commerce 2.4.7 or later, or Mage-OS, with the standard (Luma)
-  checkout. A Hyvä theme with the Luma checkout works; Hyvä Checkout, PWA Studio and headless
+  checkout or Amasty One Step Checkout. A Hyvä theme with the Luma checkout works; Hyvä Checkout, PWA Studio and headless
   storefronts are not supported.
 - From Mily: an API key (`sk_test_…` for staging, `sk_live_…` for production), and your checkout
   domains, staging included, registered with Mily.
