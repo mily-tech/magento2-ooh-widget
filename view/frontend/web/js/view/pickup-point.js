@@ -175,6 +175,8 @@ define([
          * @param {HTMLElement} element
          */
         initWindow: function (element) {
+            var frame;
+
             this.windowElement = element;
             modal({
                 type: 'popup',
@@ -183,8 +185,9 @@ define([
                 buttons: [],
                 modalClass: 'mily-ooh-window'
             }, $(element));
+            frame = $(element).closest('.modal-inner-wrap');
             // Wider than a theme's popup, and centred however the theme centres its own.
-            $(element).closest('.modal-inner-wrap').css({
+            frame.css({
                 width: WINDOW_WIDTH,
                 maxWidth: 'none',
                 left: 0,
@@ -192,10 +195,8 @@ define([
                 marginLeft: 'auto',
                 marginRight: 'auto'
             });
-            $(element).closest('.modal-inner-wrap').find('.modal-header').css({
-                padding: WINDOW_PADDING + ' ' + WINDOW_PADDING + ' 0'
-            });
-            $(element).closest('.modal-content').css({padding: WINDOW_PADDING});
+            frame.find('.modal-header').css({padding: WINDOW_PADDING + ' ' + WINDOW_PADDING + ' 0'});
+            frame.find('.modal-content').css({padding: WINDOW_PADDING});
         },
 
         /**
