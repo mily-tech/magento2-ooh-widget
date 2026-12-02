@@ -60,7 +60,8 @@ bin/magento config:set --scope=websites --scope-code=base mily_ooh/general/api_k
 ## What the shopper sees
 
 When the shopper selects one of the configured shipping methods, the widget opens under the
-shipping methods. "Next" stays blocked until they pick a point. If the widget cannot load, it hides
+shipping methods, or, with Widget on a desktop set to a window, a "Select pickup point" button
+does; the window closes on a pick. "Next" stays blocked until they pick a point. If the widget cannot load, it hides
 and asks the shopper to choose another delivery method. The order has the last point
 picked, also when the shopper changes it after the checkout saved the shipping information.
 
