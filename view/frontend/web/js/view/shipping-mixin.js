@@ -29,12 +29,26 @@ define([
             },
 
             /**
+             * Amasty One Step Checkout validates without hideError when a method is picked,
+             * before the shopper goes on, so no message while a method is picked.
+             */
+            selectShippingMethod: function (method) {
+                this.pickingMethod = true;
+
+                try {
+                    return this._super(method);
+                } finally {
+                    this.pickingMethod = false;
+                }
+            },
+
+            /**
              * @param {Boolean} [hideError] a checkout that validates in the background passes true
              * @return {Boolean}
              */
             validateShippingInformation: function (hideError) {
                 if (pickupPoint.required() && !pickupPoint.point()) {
-                    if (!hideError) {
+                    if (!hideError && !this.pickingMethod) {
                         this.errorValidationMessage($t('Select pickup point'));
                     }
 

@@ -41,6 +41,27 @@ describe('shipping mixin', () => {
         assert.equal(t.view.errorValidationMessage(), false);
     });
 
+    it('asks for no point on a background validation', () => {
+        const t = setUp();
+        t.pickupPoint.required(true);
+
+        assert.equal(t.view.validateShippingInformation(true), false);
+        assert.equal(t.view.errorValidationMessage(), false);
+    });
+
+    it('asks for no point while a method is picked, only once the shopper goes on', () => {
+        const t = setUp();
+        t.pickupPoint.required(true);
+        // Amasty One Step Checkout validates without hideError when a method is picked.
+        t.view._super = (method) => (method ? t.view.validateShippingInformation() : true);
+
+        t.view.selectShippingMethod({ carrier_code: 'milyooh', method_code: 'milyooh' });
+        assert.equal(t.view.errorValidationMessage(), false);
+
+        assert.equal(t.view.validateShippingInformation(), false);
+        assert.equal(t.view.errorValidationMessage(), 'Select pickup point');
+    });
+
     it('keeps a message that is not its own', () => {
         const t = setUp();
         t.view.errorValidationMessage('Please specify a shipping method.');
