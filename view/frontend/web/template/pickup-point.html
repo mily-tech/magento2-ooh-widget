@@ -1,14 +1,15 @@
-<div class="mily-ooh-pickup-point" data-bind="visible: visible">
-    <!-- ko if: status() === 'loading' -->
-    <div class="mily-ooh-pickup-point__loading" data-bind="i18n: 'Loading pickup points…'"></div>
+<div class="mily-ooh-pickup-point" data-bind="visible: visible, afterRender: observeWidth.bind($data)">
+    <!-- ko if: inWindow -->
+    <!-- ko if: status() !== 'point-kept' -->
+    <button type="button" class="action secondary" data-bind="click: openWindow, text: buttonLabel"></button>
+    <!-- /ko -->
+    <div data-bind="afterRender: initWindow.bind($data)">
+        <!-- ko template: 'Mily_OohWidget/pickup-point-frame' --><!-- /ko -->
+    </div>
     <!-- /ko -->
 
-    <!-- ko if: iframeSrc() -->
-    <iframe class="mily-ooh-pickup-point__frame"
-            allow="geolocation"
-            data-bind="attr: {src: iframeSrc, title: getIframeTitle()},
-                       style: {height: height, width: '100%', border: '0', display: 'block'},
-                       afterRender: setIframe.bind($data)"></iframe>
+    <!-- ko ifnot: inWindow -->
+    <!-- ko template: 'Mily_OohWidget/pickup-point-frame' --><!-- /ko -->
     <!-- /ko -->
 
     <!-- ko if: point() -->

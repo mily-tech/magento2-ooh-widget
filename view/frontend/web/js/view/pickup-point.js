@@ -14,14 +14,33 @@ define([
     'Mily_OohWidget/js/model/pickup-point',
     'Mily_OohWidget/js/consent',
     'mage/translate',
+    'Magento_Ui/js/modal/modal',
     'mage/cookies',
     'Mily_OohWidget/js/model/point-saver' // starts saving picked points
-], function ($, ko, Component, quote, pickupPoint, consent, $t) {
+], function ($, ko, Component, quote, pickupPoint, consent, $t, modal) {
     'use strict';
 
     var config = window.checkoutConfig.milyOoh || {},
         SESSION_TIMEOUT_MS = 15000,
-        PHONE_QUERY = '(max-width: 767px)';
+        // The widget's own breakpoint: narrower than this its list is a bottom sheet over the map,
+        // which needs the taller frame, whatever the width of the page.
+        NARROW_BELOW_PX = 720,
+        // A device with a mouse, whatever the width of its window.
+        DESKTOP_QUERY = '(hover: hover) and (pointer: fine)',
+        // Room for the widget's list beside its map; set here, since a theme may not load the
+        // module's styles.
+        WINDOW_WIDTH = 'min(1100px, 94%)',
+        WINDOW_FRAME_HEIGHT = 'min(720px, calc(100vh - 220px))',
+        // The same space on every side of the widget, inside the window.
+        WINDOW_PADDING = '24px';
+
+    /**
+     * @param {Number} width the space the widget gets
+     * @return {String} a CSS length
+     */
+    function heightFor(width) {
+        return width < NARROW_BELOW_PX ? config.heightMobile : config.heightDesktop;
+    }
 
     /**
      * @param {Object|null} method
@@ -58,32 +77,38 @@ define([
 
         /** @inheritdoc */
         initialize: function () {
-            var phone = window.matchMedia(PHONE_QUERY);
-
             this._super();
 
             this.visible = pickupPoint.required;
             this.status = ko.observable('idle'); // idle, loading, ready, unavailable, point-kept
             this.iframeSrc = ko.observable('');
             this.point = pickupPoint.point;
-            this.height = ko.observable(phone.matches ? config.heightMobile : config.heightDesktop);
+            // Until the container is measured: the page is at least as wide as the widget.
+            this.height = ko.observable(heightFor(window.innerWidth));
             this.pointLabel = ko.pureComputed(function () {
                 var point = this.point();
 
                 return point ? [point.name, point.address, point.town].filter(Boolean).join(', ') : '';
             }, this);
 
+            // On a desktop the shop can show the widget in a window, opened from a button.
+            this.inWindow = config.display === 'window' && window.matchMedia(DESKTOP_QUERY).matches;
+            this.frameHeight = ko.pureComputed(function () {
+                return this.inWindow ? WINDOW_FRAME_HEIGHT : this.height();
+            }, this);
+            this.buttonLabel = ko.pureComputed(function () {
+                return this.point() ? $t('Change pickup point') : $t('Select pickup point');
+            }, this);
+
             this.iframe = null;
+            this.windowElement = null;
             this.widgetOrigin = null;
             this.mountSequence = 0;
             this.currentMethod = null;
 
-            phone.addEventListener('change', function (event) {
-                this.height(event.matches ? config.heightMobile : config.heightDesktop);
-            }.bind(this));
             window.addEventListener('message', this.onMessage.bind(this));
             window.addEventListener('mily-ooh:consent-changed', function () {
-                if (this.visible()) {
+                if (this.visible() && (!this.inWindow || this.isMounted())) {
                     this.mount();
                 }
             }.bind(this));
@@ -91,6 +116,27 @@ define([
             this.onMethodChange(quote.shippingMethod());
 
             return this;
+        },
+
+        /**
+         * Keeps the frame's height right for the width the widget gets. A hidden container has no
+         * width and is left as it is.
+         *
+         * @param {HTMLElement} container
+         */
+        observeWidth: function (container) {
+            var self = this;
+
+            if (typeof ResizeObserver !== 'function') {
+                return;
+            }
+            new ResizeObserver(function (entries) {
+                var width = entries[0].contentRect.width;
+
+                if (width > 0) {
+                    self.height(heightFor(width));
+                }
+            }).observe(container);
         },
 
         /**
@@ -108,10 +154,65 @@ define([
             this.currentMethod = code;
             this.visible(show);
 
-            if (show) {
-                this.mount();
-            } else {
+            if (!show) {
                 this.unmount();
+                this.closeWindow();
+            } else if (!this.inWindow) {
+                this.mount();
+            }
+        },
+
+        /**
+         * @return {Boolean} whether the widget is loading or loaded
+         */
+        isMounted: function () {
+            return this.status() === 'loading' || this.status() === 'ready';
+        },
+
+        /**
+         * Turns the element that holds the widget into a window.
+         *
+         * @param {HTMLElement} element
+         */
+        initWindow: function (element) {
+            var frame;
+
+            this.windowElement = element;
+            modal({
+                type: 'popup',
+                responsive: false,
+                title: this.getIframeTitle(),
+                buttons: [],
+                modalClass: 'mily-ooh-window'
+            }, $(element));
+            frame = $(element).closest('.modal-inner-wrap');
+            // Wider than a theme's popup, and centred however the theme centres its own.
+            frame.css({
+                width: WINDOW_WIDTH,
+                maxWidth: 'none',
+                left: 0,
+                right: 0,
+                marginLeft: 'auto',
+                marginRight: 'auto'
+            });
+            frame.find('.modal-header').css({padding: WINDOW_PADDING + ' ' + WINDOW_PADDING + ' 0'});
+            frame.find('.modal-content').css({padding: WINDOW_PADDING});
+        },
+
+        /**
+         * Opens the window, loading the widget the first time. A widget already loaded keeps the
+         * point the shopper picked.
+         */
+        openWindow: function () {
+            if (!this.isMounted()) {
+                this.mount();
+            }
+            $(this.windowElement).modal('openModal');
+        },
+
+        closeWindow: function () {
+            if (this.windowElement) {
+                $(this.windowElement).modal('closeModal');
             }
         },
 
@@ -185,6 +286,7 @@ define([
         markUnavailable: function (keepPoint) {
             this.unmount(keepPoint);
             this.status(this.point() ? 'point-kept' : 'unavailable');
+            this.closeWindow();
         },
 
         /**
@@ -211,6 +313,7 @@ define([
                 case 'mily:point-selected':
                     if (typeof message.id === 'string' && typeof message.carrier === 'string') {
                         this.point(pickPoint(message));
+                        this.closeWindow();
                     }
                     break;
 

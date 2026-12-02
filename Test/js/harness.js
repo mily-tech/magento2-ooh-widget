@@ -27,10 +27,16 @@ function observable(value) {
         value = next;
         subscribers.forEach((callback) => callback(next));
     };
-    read.subscribe = (callback) => subscribers.push(callback);
+    read.subscribe = (callback, context) => subscribers.push(callback.bind(context));
 
     return read;
 }
+
+/** A stand-in for Knockout with what the module's scripts use. */
+const ko = {
+    observable,
+    pureComputed: (read, context) => () => read.call(context)
+};
 
 /**
  * @param {Object} options
@@ -48,7 +54,7 @@ function browser(options = {}) {
         const deferred = $.Deferred();
         const request = {
             settings,
-            body: settings.data ? JSON.parse(settings.data) : null,
+            body: typeof settings.data === 'string' ? JSON.parse(settings.data) : settings.data,
             succeed: (data) => deferred.resolve(data),
             fail: (status = 500) => deferred.reject({ status })
         };
@@ -66,9 +72,10 @@ function browser(options = {}) {
  * @param {string} file e.g. 'js/model/point-saver.js'
  * @param {Object} env from browser()
  * @param {Object<string, *>} dependencies by RequireJS name
+ * @param {Object<string, *>} [globals] browser globals the script uses, e.g. ResizeObserver
  * @return {*}
  */
-function load(file, env, dependencies) {
+function load(file, env, dependencies, globals = {}) {
     let module;
     const define = (names, factory) => {
         module = factory(...names.map((name) => {
@@ -86,7 +93,8 @@ function load(file, env, dependencies) {
         define,
         window: env.window,
         document: env.window.document,
-        JSON
+        JSON,
+        ...globals
     });
 
     return module;
@@ -99,7 +107,7 @@ function load(file, env, dependencies) {
  * @return {Object}
  */
 function pickupPointModel(env) {
-    return load('js/model/pickup-point.js', env, { ko: { observable } });
+    return load('js/model/pickup-point.js', env, { ko });
 }
 
 /**
@@ -130,4 +138,4 @@ function state(promise) {
     return promise.state();
 }
 
-module.exports = { browser, load, pickupPointModel, point, state };
+module.exports = { browser, ko, load, observable, pickupPointModel, point, state };

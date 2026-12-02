@@ -62,15 +62,21 @@
                     <label>Widget language</label>
                     <source_model>Mily\OohWidget\Model\Config\Source\Language</source_model>
                 </field>
+                <field id="desktop_display" translate="label comment" type="select" sortOrder="45"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Widget on a desktop</label>
+                    <comment>A window gives the widget room for its list beside the map. A phone always shows it in the checkout.</comment>
+                    <source_model>Mily\OohWidget\Model\Config\Source\DesktopDisplay</source_model>
+                </field>
                 <field id="height_desktop" translate="label comment" type="text" sortOrder="50"
                        showInDefault="1" showInWebsite="1">
                     <label>Widget height on desktop</label>
-                    <comment>px, vh or %, e.g. 600px.</comment>
+                    <comment>px, vh or %, e.g. 600px. For a widget in the checkout at least 720px wide.</comment>
                 </field>
                 <field id="height_mobile" translate="label comment" type="text" sortOrder="60"
                        showInDefault="1" showInWebsite="1">
                     <label>Widget height on a phone</label>
-                    <comment>px, vh or %, e.g. 85vh.</comment>
+                    <comment>px, vh or %, e.g. 85vh. For a narrower widget, on a desktop too.</comment>
                 </field>
             </group>
             <group id="advanced" translate="label" sortOrder="20" showInDefault="1" showInWebsite="1">

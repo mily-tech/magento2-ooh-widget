@@ -10,6 +10,7 @@
                 <cash_on_delivery_rule>neither</cash_on_delivery_rule>
                 <cash_payment_methods>cashondelivery</cash_payment_methods>
                 <language>store</language>
+                <desktop_display>inline</desktop_display>
                 <height_desktop>600px</height_desktop>
                 <height_mobile>85vh</height_mobile>
             </general>
