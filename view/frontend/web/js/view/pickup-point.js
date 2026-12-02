@@ -210,8 +210,12 @@ define([
             $(this.windowElement).modal('openModal');
         },
 
+        /**
+         * Closes the window if it is open. Magento keeps the close of a window that is not open
+         * pending and runs it on the next opening, which puts the window under its own overlay.
+         */
         closeWindow: function () {
-            if (this.windowElement) {
+            if (this.windowElement && $(this.windowElement).closest('.modal-popup').hasClass('_show')) {
                 $(this.windowElement).modal('closeModal');
             }
         },
