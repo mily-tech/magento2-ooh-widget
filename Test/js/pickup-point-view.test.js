@@ -31,9 +31,11 @@ function setUp({ display = 'inline', desktop = true } = {}) {
     env.window.matchMedia = () => ({ matches: desktop });
     env.$.mage = { cookies: { get: () => 'form-key' } };
 
+    // Magento's popup: the element sits in an <aside class="modal-popup">, shown with _show.
     const windowCommands = [];
     env.$.fn.modal = function (command) {
         windowCommands.push(command);
+        this.closest('.modal-popup').toggleClass('_show', command === 'openModal');
 
         return this;
     };
@@ -65,7 +67,9 @@ function setUp({ display = 'inline', desktop = true } = {}) {
     view.initialize();
     view.observeWidth(env.window.document.body);
     if (view.inWindow) {
-        view.initWindow(env.window.document.createElement('div'));
+        const popup = env.window.document.createElement('aside');
+        popup.className = 'modal-popup';
+        view.initWindow(popup.appendChild(env.window.document.createElement('div')));
     }
 
     const widget = {};
@@ -183,8 +187,26 @@ describe('pickup-point view, in a window', () => {
         assert.equal(t.view.status(), 'unavailable');
         assert.deepEqual(t.windowCommands, ['openModal', 'closeModal']);
 
+        t.quote.shippingMethod(PICKUP);
+        t.view.openWindow();
         t.quote.shippingMethod(HOME);
-        assert.equal(t.windowCommands.length, 3);
+        assert.deepEqual(t.windowCommands, ['openModal', 'closeModal', 'openModal', 'closeModal']);
+    });
+
+    it('sends no close to a window that is not open', () => {
+        // Magento keeps such a close pending and runs it on the next opening, which puts the
+        // window under its own grey overlay.
+        const t = setUp({ display: 'window' });
+
+        t.quote.shippingMethod(PICKUP);
+        t.quote.shippingMethod(HOME);
+        t.quote.shippingMethod(PICKUP);
+        t.view.openWindow();
+        t.loadWidget();
+        t.message({ type: 'mily:point-selected', id: 'A', carrier: 'test-carrier', name: 'Point A' });
+        t.quote.shippingMethod(HOME);
+
+        assert.deepEqual(t.windowCommands, ['openModal', 'closeModal']);
     });
 
     it('has a fixed frame height, whatever the width of the checkout column', () => {
