@@ -64,6 +64,36 @@ class QuotePointTest extends TestCase
         $this->assertSame('BG-1', $this->quote->getData('mily_point_id'));
     }
 
+    public function testRequiresAPointForAMethodThatShowsTheWidget(): void
+    {
+        $quotePoint = $this->quotePoint();
+        $this->quote->setData('mily_point_id', null);
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('Select pickup point');
+        $quotePoint->apply(7, null);
+    }
+
+    public function testRequiresNoPointForAnotherShippingMethod(): void
+    {
+        $quotePoint = $this->quotePoint('flatrate_flatrate');
+        $this->quote->setData('mily_point_id', null);
+
+        $quotePoint->apply(7, null);
+
+        $this->assertNull($this->quote->getData('mily_point_id'));
+    }
+
+    public function testRequiresNoPointWhenTheWidgetIsOff(): void
+    {
+        $quotePoint = $this->quotePoint('pickup_pickup', false);
+        $this->quote->setData('mily_point_id', null);
+
+        $quotePoint->apply(7, null);
+
+        $this->assertNull($this->quote->getData('mily_point_id'));
+    }
+
     public function testLeavesAQuoteWithAnotherShippingMethodAlone(): void
     {
         $this->quotePoint('flatrate_flatrate')->apply(7, new Point(['id' => 'BG-2', 'carrier' => 'dexpress']));

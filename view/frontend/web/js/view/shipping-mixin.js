@@ -50,6 +50,10 @@ define([
              * @return {Boolean}
              */
             validateShippingInformation: function (hideError) {
+                // Runs first: it copies the address form to the quote, which a one step checkout
+                // saves right after, also when this validation fails.
+                var valid = this._super(hideError);
+
                 if (pickupPoint.required() && !pickupPoint.point()) {
                     if (!hideError && !pickingMethod) {
                         this.errorValidationMessage($t('Select pickup point'));
@@ -58,7 +62,7 @@ define([
                     return false;
                 }
 
-                return this._super(hideError);
+                return valid;
             }
         });
     };

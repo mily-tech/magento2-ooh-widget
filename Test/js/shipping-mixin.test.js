@@ -43,6 +43,29 @@ describe('shipping mixin', () => {
         assert.equal(t.view.errorValidationMessage(), false);
     });
 
+    it('runs the checkout\'s own validation, which copies the address form to the quote, also without a point', () => {
+        const t = setUp();
+        const calls = [];
+        t.view._super = (hideError) => {
+            calls.push(hideError);
+
+            return true;
+        };
+        t.pickupPoint.required(true);
+
+        assert.equal(t.view.validateShippingInformation(true), false);
+        assert.deepEqual(calls, [true]);
+    });
+
+    it('fails when the checkout\'s own validation fails, also with a point', () => {
+        const t = setUp();
+        t.view._super = () => false;
+        t.pickupPoint.required(true);
+        t.pickupPoint.point(point('A'));
+
+        assert.equal(t.view.validateShippingInformation(), false);
+    });
+
     it('asks for no point on a background validation', () => {
         const t = setUp();
         t.pickupPoint.required(true);
