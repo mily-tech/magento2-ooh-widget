@@ -54,8 +54,11 @@ describe('shipping mixin', () => {
         t.pickupPoint.required(true);
         // Amasty One Step Checkout validates without hideError when a method is picked.
         t.view._super = (method) => (method ? t.view.validateShippingInformation() : true);
+        const rate = { carrier_code: 'milyooh', method_code: 'milyooh', _super: t.view._super };
 
-        t.view.selectShippingMethod({ carrier_code: 'milyooh', method_code: 'milyooh' });
+        // The checkout's click binding calls it with the rate as this.
+        t.view.selectShippingMethod.call(rate, rate);
+        assert.equal('pickingMethod' in rate, false);
         assert.equal(t.view.errorValidationMessage(), false);
 
         assert.equal(t.view.validateShippingInformation(), false);

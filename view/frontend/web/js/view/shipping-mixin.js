@@ -8,6 +8,9 @@ define([
     'use strict';
 
     return function (Shipping) {
+        // Not on the view: the checkout calls selectShippingMethod with the rate as this.
+        var pickingMethod = false;
+
         return Shipping.extend({
             /** @inheritdoc */
             initialize: function () {
@@ -33,12 +36,12 @@ define([
              * before the shopper goes on, so no message while a method is picked.
              */
             selectShippingMethod: function (method) {
-                this.pickingMethod = true;
+                pickingMethod = true;
 
                 try {
                     return this._super(method);
                 } finally {
-                    this.pickingMethod = false;
+                    pickingMethod = false;
                 }
             },
 
@@ -48,7 +51,7 @@ define([
              */
             validateShippingInformation: function (hideError) {
                 if (pickupPoint.required() && !pickupPoint.point()) {
-                    if (!hideError && !this.pickingMethod) {
+                    if (!hideError && !pickingMethod) {
                         this.errorValidationMessage($t('Select pickup point'));
                     }
 
