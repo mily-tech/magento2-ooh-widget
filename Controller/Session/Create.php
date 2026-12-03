@@ -7,6 +7,7 @@ use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Framework\Session\SessionManagerInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Mily\OohWidget\Model\Config;
 use Mily\OohWidget\Model\Consent;
@@ -32,6 +33,7 @@ class Create implements HttpPostActionInterface
      * @param RequestInterface $request
      * @param Consent $consent
      * @param ShopperCart $shopperCart
+     * @param SessionManagerInterface $session
      */
     public function __construct(
         private readonly JsonFactory $jsonFactory,
@@ -40,7 +42,8 @@ class Create implements HttpPostActionInterface
         private readonly SessionClient $sessionClient,
         private readonly RequestInterface $request,
         private readonly Consent $consent,
-        private readonly ShopperCart $shopperCart
+        private readonly ShopperCart $shopperCart,
+        private readonly SessionManagerInterface $session
     ) {
     }
 
@@ -58,6 +61,10 @@ class Create implements HttpPostActionInterface
         if (!$this->config->isEnabled($websiteId) || $this->shopperCart->get() === null) {
             return $this->unavailable($result);
         }
+
+        // Up to SessionClient's timeout at Mily: a locking session handler would hold the
+        // shopper's other checkout requests meanwhile. Nothing below writes to the session.
+        $this->session->writeClose();
 
         try {
             $embedUrl = $this->sessionClient->create(
