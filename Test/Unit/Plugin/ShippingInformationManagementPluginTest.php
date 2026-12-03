@@ -83,10 +83,20 @@ class ShippingInformationManagementPluginTest extends TestCase
         $this->assertSame('dexpress', $this->quote->getData('mily_point_carrier'));
     }
 
-    public function testRequiresAPointForAConfiguredMethod(): void
+    public function testSavesAConfiguredMethodWithoutAPointAndKeepsTheQuotesPoint(): void
+    {
+        // A one step checkout saves the shipping information before the shopper picks a point; the
+        // order requires one (QuotePoint).
+        $this->quote->setData('mily_point_id', 'BG-1');
+        $this->save($this->information('flatrate', 'flatrate', null));
+
+        $this->assertSame('BG-1', $this->quote->getData('mily_point_id'));
+    }
+
+    public function testRefusesAMalformedPoint(): void
     {
         $this->expectException(LocalizedException::class);
-        $this->save($this->information('flatrate', 'flatrate', null));
+        $this->save($this->information('flatrate', 'flatrate', new Point(['id' => 'BG-1'])));
     }
 
     public function testClearsThePointForAnyOtherMethod(): void

@@ -11,8 +11,11 @@ use Mily\OohWidget\Model\Config;
 use Mily\OohWidget\Model\PointValidator;
 
 /**
- * Saves the chosen pickup point on the quote with the shipping information, and requires one when
- * the shipping method shows the widget. Covers guest and customer checkouts.
+ * Saves the chosen pickup point on the quote with the shipping information. Covers guest and
+ * customer checkouts.
+ *
+ * A one step checkout saves the shipping information before the shopper picks a point, so a method
+ * that shows the widget is saved without one; the order requires it (QuotePoint).
  */
 class ShippingInformationManagementPlugin
 {
@@ -35,7 +38,7 @@ class ShippingInformationManagementPlugin
      * @param int|string $cartId
      * @param ShippingInformationInterface $addressInformation
      * @return null
-     * @throws LocalizedException when a configured method has no valid point
+     * @throws LocalizedException when the point is malformed
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function beforeSaveAddressInformation(
@@ -51,8 +54,11 @@ class ShippingInformationManagementPlugin
         if ($this->config->isEnabled($websiteId)
             && in_array($method, $this->config->getShippingMethods($websiteId), true)
         ) {
-            $extension = $addressInformation->getExtensionAttributes();
-            $quote->addData($this->pointValidator->toColumns($extension?->getMilyOohPoint()));
+            // Without a point the quote keeps the one it has.
+            $point = $addressInformation->getExtensionAttributes()?->getMilyOohPoint();
+            if ($point !== null) {
+                $quote->addData($this->pointValidator->toColumns($point));
+            }
         } else {
             $quote->addData($this->pointValidator->emptyColumns());
         }

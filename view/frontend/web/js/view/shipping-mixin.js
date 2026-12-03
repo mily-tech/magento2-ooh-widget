@@ -8,6 +8,9 @@ define([
     'use strict';
 
     return function (Shipping) {
+        // Not on the view: the checkout calls selectShippingMethod with the rate as this.
+        var pickingMethod = false;
+
         return Shipping.extend({
             /** @inheritdoc */
             initialize: function () {
@@ -29,19 +32,37 @@ define([
             },
 
             /**
+             * Amasty One Step Checkout validates without hideError when a method is picked,
+             * before the shopper goes on, so no message while a method is picked.
+             */
+            selectShippingMethod: function (method) {
+                pickingMethod = true;
+
+                try {
+                    return this._super(method);
+                } finally {
+                    pickingMethod = false;
+                }
+            },
+
+            /**
              * @param {Boolean} [hideError] a checkout that validates in the background passes true
              * @return {Boolean}
              */
             validateShippingInformation: function (hideError) {
+                // Runs first: it copies the address form to the quote, which a one step checkout
+                // saves right after, also when this validation fails.
+                var valid = this._super(hideError);
+
                 if (pickupPoint.required() && !pickupPoint.point()) {
-                    if (!hideError) {
+                    if (!hideError && !pickingMethod) {
                         this.errorValidationMessage($t('Select pickup point'));
                     }
 
                     return false;
                 }
 
-                return this._super(hideError);
+                return valid;
             }
         });
     };

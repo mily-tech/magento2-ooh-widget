@@ -86,18 +86,15 @@ class PaymentInformationManagementPluginTest extends TestCase
         $this->assertNull($result);
     }
 
-    public function testAGuestsOrderWithoutAPointLooksUpNoQuote(): void
+    public function testAGuestsOrderWithoutAPointIsCheckedForOne(): void
     {
-        $this->quotePoint->expects($this->never())->method('apply');
-        $maskedIds = $this->createMock(MaskedQuoteIdToQuoteIdInterface::class);
-        $maskedIds->expects($this->never())->method('execute');
+        $this->quotePoint->expects($this->once())->method('apply')->with(7, null);
 
-        (new GuestPaymentInformationManagementPlugin($this->quotePoint, $maskedIds))
-            ->beforeSavePaymentInformationAndPlaceOrder(
-                $this->createStub(GuestPaymentInformationManagementInterface::class),
-                'masked-7',
-                'shopper@example.com',
-                $this->payment(null)
-            );
+        $this->guestPlugin()->beforeSavePaymentInformationAndPlaceOrder(
+            $this->createStub(GuestPaymentInformationManagementInterface::class),
+            'masked-7',
+            'shopper@example.com',
+            $this->payment(null)
+        );
     }
 }
