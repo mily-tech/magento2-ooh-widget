@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { browser, load, observable, pickupPointModel, point } = require('./harness');
@@ -63,6 +65,12 @@ describe('shipping mixin', () => {
 
         assert.equal(t.view.validateShippingInformation(), false);
         assert.equal(t.view.errorValidationMessage(), 'Select pickup point');
+    });
+
+    it('loads after Amasty One Step Checkout, so its mixin wraps Amasty\'s', () => {
+        const moduleXml = fs.readFileSync(path.join(__dirname, '../../etc/module.xml'), 'utf8');
+
+        assert.match(moduleXml, /<module name="Amasty_CheckoutCore"\s*\/>/);
     });
 
     it('keeps a message that is not its own', () => {
