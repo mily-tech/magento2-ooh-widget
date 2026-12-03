@@ -29,7 +29,7 @@ class PaymentInformationManagementPlugin
      * @param PaymentInterface $paymentMethod
      * @param AddressInterface|null $billingAddress
      * @return null
-     * @throws LocalizedException when the point is malformed or missing
+     * @throws LocalizedException when the point is malformed
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function beforeSavePaymentInformationAndPlaceOrder(

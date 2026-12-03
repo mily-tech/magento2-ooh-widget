@@ -34,7 +34,7 @@ class GuestPaymentInformationManagementPlugin
      * @param PaymentInterface $paymentMethod
      * @param AddressInterface|null $billingAddress
      * @return null
-     * @throws LocalizedException when the point is malformed or missing
+     * @throws LocalizedException when the point is malformed
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function beforeSavePaymentInformationAndPlaceOrder(
@@ -44,10 +44,10 @@ class GuestPaymentInformationManagementPlugin
         PaymentInterface $paymentMethod,
         ?AddressInterface $billingAddress = null
     ) {
-        $this->quotePoint->apply(
-            $this->maskedQuoteIdToQuoteId->execute((string)$cartId),
-            $paymentMethod->getExtensionAttributes()?->getMilyOohPoint()
-        );
+        $point = $paymentMethod->getExtensionAttributes()?->getMilyOohPoint();
+        if ($point !== null) {
+            $this->quotePoint->apply($this->maskedQuoteIdToQuoteId->execute((string)$cartId), $point);
+        }
 
         return null;
     }

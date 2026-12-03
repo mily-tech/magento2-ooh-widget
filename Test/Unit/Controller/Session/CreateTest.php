@@ -9,6 +9,7 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Session\SessionManagerInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -53,8 +54,14 @@ class CreateTest extends TestCase
     /** @var Create */
     private Create $controller;
 
+    /** @var SessionManagerInterface&MockObject */
+    private SessionManagerInterface $session;
+
     /** @var array<string, string> */
     private array $headers = [];
+
+    /** @var string[] the session and Mily calls, in order */
+    private array $calls = [];
 
     protected function setUp(): void
     {
@@ -79,6 +86,10 @@ class CreateTest extends TestCase
         $this->quote = $this->createMock(Quote::class);
         $this->checkoutSession = $this->createMock(CheckoutSession::class);
         $this->checkoutSession->method('getQuote')->willReturn($this->quote);
+        $this->session = $this->createMock(SessionManagerInterface::class);
+        $this->session->method('writeClose')->willReturnCallback(function () {
+            $this->calls[] = 'writeClose';
+        });
 
         $this->controller = $this->createController();
     }
@@ -92,7 +103,8 @@ class CreateTest extends TestCase
             $this->client,
             $this->request,
             new Consent(),
-            new ShopperCart($this->checkoutSession)
+            new ShopperCart($this->checkoutSession),
+            $this->session
         );
     }
 
@@ -118,6 +130,29 @@ class CreateTest extends TestCase
 
         $this->assertSame($this->result, $this->controller->execute());
         $this->assertSame('no-store', $this->headers['Cache-Control']);
+    }
+
+    public function testReleasesTheShoppersSessionBeforeCallingMily(): void
+    {
+        // A locking session handler would hold the shopper's other checkout requests meanwhile.
+        $this->givenACart();
+        $this->config->method('isEnabled')->willReturn(true);
+        $this->client->method('create')->willReturnCallback(function () {
+            $this->calls[] = 'create';
+            return 'https://w.example/#s=t';
+        });
+
+        $this->controller->execute();
+
+        $this->assertSame(['writeClose', 'create'], $this->calls);
+    }
+
+    public function testKeepsTheSessionWhenThereIsNoCart(): void
+    {
+        $this->config->method('isEnabled')->willReturn(true);
+        $this->session->expects($this->never())->method('writeClose');
+
+        $this->controller->execute();
     }
 
     public function testPassesTheNormalizedConsent(): void
