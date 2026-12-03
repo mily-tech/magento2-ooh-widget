@@ -9,17 +9,21 @@ const { browser, load, observable, pickupPointModel, point } = require('./harnes
 function setUp() {
     const env = browser();
     const pickupPoint = pickupPointModel(env);
+    const quote = { shippingMethod: observable(null) };
     const mixin = load('js/view/shipping-mixin.js', env, {
         'Mily_OohWidget/js/model/pickup-point': pickupPoint,
+        'Magento_Checkout/js/model/quote': quote,
         'mage/translate': (text) => text
     });
     const shipping = mixin({ extend: (component) => component });
     const view = Object.create(shipping);
-    view._super = () => true;
     view.errorValidationMessage = observable(false);
+    // The checkout's own initialize drops any message when the shipping method is set.
+    view._super = () => quote.shippingMethod.subscribe(() => view.errorValidationMessage(false));
     view.initialize();
+    view._super = () => true;
 
-    return { view, pickupPoint };
+    return { view, pickupPoint, quote };
 }
 
 describe('shipping mixin', () => {
@@ -31,6 +35,23 @@ describe('shipping mixin', () => {
         assert.equal(t.view.errorValidationMessage(), 'Select pickup point');
 
         t.pickupPoint.point(point('A'));
+        assert.equal(t.view.errorValidationMessage(), false);
+    });
+
+    it('keeps asking for a point when saving a new address sets the same method again', () => {
+        const t = setUp();
+        t.pickupPoint.required(true);
+        t.view.validateShippingInformation();
+
+        t.quote.shippingMethod({ carrier_code: 'milyooh', method_code: 'pickup' });
+        assert.equal(t.view.errorValidationMessage(), 'Select pickup point');
+    });
+
+    it('shows no message when a method is set before the shopper goes on', () => {
+        const t = setUp();
+        t.pickupPoint.required(true);
+
+        t.quote.shippingMethod({ carrier_code: 'milyooh', method_code: 'pickup' });
         assert.equal(t.view.errorValidationMessage(), false);
     });
 
