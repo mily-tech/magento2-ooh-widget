@@ -200,21 +200,6 @@ describe('pickup-point view, a point picked earlier', () => {
         assert.equal(t.sessions(), 2);
     });
 
-    it('drops a point Mily refuses, so the shopper picks another', () => {
-        const t = setUp({ display: 'window', savedPoint: point('A') });
-        t.quote.shippingMethod(PICKUP);
-        t.view.openWindow();
-
-        t.answerSession({ embedUrl: EMBED_URL, pointRefused: true });
-
-        assert.equal(t.pickupPoint.point(), null);
-        assert.equal(t.view.buttonLabel(), 'Select pickup point');
-
-        t.quote.shippingMethod(HOME);
-        t.quote.shippingMethod(PICKUP);
-        assert.equal(t.pickupPoint.point(), null, 'the refused point does not come back');
-    });
-
     it('keeps the point between two methods that show the widget', () => {
         const t = setUp({ display: 'window', savedPoint: point('A'), shippingMethods: ['pickup_pickup', 'locker_locker'] });
         t.quote.shippingMethod(PICKUP);

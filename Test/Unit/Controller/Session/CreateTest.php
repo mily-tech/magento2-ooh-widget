@@ -15,14 +15,10 @@ use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Mily\OohWidget\Controller\Session\Create;
 use Mily\OohWidget\Model\Config;
-use Mily\OohWidget\Api\Data\PointInterfaceFactory;
 use Mily\OohWidget\Model\Consent;
-use Mily\OohWidget\Model\OrderPoint;
-use Mily\OohWidget\Model\Point;
 use Mily\OohWidget\Model\SessionClient;
 use Mily\OohWidget\Model\SessionException;
 use Mily\OohWidget\Model\ShopperCart;
-use Mily\OohWidget\Model\WidgetSession;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -100,11 +96,6 @@ class CreateTest extends TestCase
 
     private function createController(): Create
     {
-        $pointFactory = $this->createStub(PointInterfaceFactory::class);
-        $pointFactory->method('create')->willReturnCallback(
-            static fn (array $arguments): Point => new Point($arguments['data'])
-        );
-
         return new Create(
             $this->jsonFactory,
             $this->storeManager,
@@ -113,8 +104,7 @@ class CreateTest extends TestCase
             $this->request,
             new Consent(),
             new ShopperCart($this->checkoutSession),
-            $this->session,
-            new OrderPoint($pointFactory)
+            $this->session
         );
     }
 
@@ -133,45 +123,13 @@ class CreateTest extends TestCase
     {
         $this->givenACart();
         $this->config->method('isEnabled')->with(2)->willReturn(true);
-        $this->client->expects($this->once())->method('create')->with('sr', 2, null, null)
-            ->willReturn(new WidgetSession('https://w.example/#s=t'));
+        $this->client->expects($this->once())->method('create')->with('sr', 2, null)
+            ->willReturn('https://w.example/#s=t');
         $this->result->expects($this->once())->method('setData')->with(['embedUrl' => 'https://w.example/#s=t']);
         $this->result->expects($this->never())->method('setHttpResponseCode');
 
         $this->assertSame($this->result, $this->controller->execute());
         $this->assertSame('no-store', $this->headers['Cache-Control']);
-    }
-
-    public function testPassesThePointSavedOnTheCart(): void
-    {
-        $this->givenACart();
-        $this->quote->method('getData')->willReturnMap([
-            ['mily_point_id', null, 'Euro5  14'],
-            ['mily_point_carrier', null, 'cityexpress'],
-        ]);
-        $this->config->method('isEnabled')->willReturn(true);
-        $this->client->expects($this->once())->method('create')->with(
-            'sr',
-            2,
-            null,
-            $this->callback(
-                static fn (?Point $point): bool => $point?->getId() === 'Euro5  14'
-                    && $point->getCarrier() === 'cityexpress'
-            )
-        )->willReturn(new WidgetSession('https://w.example/#s=t'));
-
-        $this->controller->execute();
-    }
-
-    public function testTellsTheCheckoutWhenMilyRefusesTheSavedPoint(): void
-    {
-        $this->givenACart();
-        $this->config->method('isEnabled')->willReturn(true);
-        $this->client->method('create')->willReturn(new WidgetSession('https://w.example/#s=t', true));
-        $this->result->expects($this->once())->method('setData')
-            ->with(['embedUrl' => 'https://w.example/#s=t', 'pointRefused' => true]);
-
-        $this->controller->execute();
     }
 
     public function testReleasesTheShoppersSessionBeforeCallingMily(): void
@@ -181,7 +139,7 @@ class CreateTest extends TestCase
         $this->config->method('isEnabled')->willReturn(true);
         $this->client->method('create')->willReturnCallback(function () {
             $this->calls[] = 'create';
-            return new WidgetSession('https://w.example/#s=t');
+            return 'https://w.example/#s=t';
         });
 
         $this->controller->execute();
@@ -203,7 +161,7 @@ class CreateTest extends TestCase
         $this->request->method('getParam')->with('milyAnalytics')->willReturn(' location,basic ');
         $this->config->method('isEnabled')->willReturn(true);
         $this->client->expects($this->once())->method('create')->with('sr', 2, 'basic,location')
-            ->willReturn(new WidgetSession('https://w.example/#s=t'));
+            ->willReturn('https://w.example/#s=t');
 
         $this->controller->execute();
     }

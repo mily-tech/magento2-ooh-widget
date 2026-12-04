@@ -7,7 +7,6 @@ use Magento\Framework\HTTP\Client\Curl;
 use Magento\Framework\HTTP\Client\CurlFactory;
 use Magento\Framework\Serialize\Serializer\Json;
 use Mily\OohWidget\Model\Config;
-use Mily\OohWidget\Model\Point;
 use Mily\OohWidget\Model\SessionClient;
 use Mily\OohWidget\Model\SessionException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -64,9 +63,7 @@ class SessionClientTest extends TestCase
         );
         $this->respond(200, ['embedUrl' => self::EMBED_URL, 'expiresAt' => '2026-11-19T14:00:00Z']);
 
-        $session = $this->client->create('sr');
-        $this->assertSame(self::EMBED_URL, $session->getEmbedUrl());
-        $this->assertFalse($session->isPointRefused());
+        $this->assertSame(self::EMBED_URL, $this->client->create('sr'));
         $this->assertSame('Bearer ' . self::API_KEY, $headers['Authorization']);
         $this->assertSame('application/json', $headers['Content-Type']);
     }
@@ -115,78 +112,6 @@ class SessionClientTest extends TestCase
         $this->respond(200, ['embedUrl' => self::EMBED_URL]);
 
         $this->client->create('sr', null, 'basic,location');
-    }
-
-    public function testSendsThePointTheShopperPickedBefore(): void
-    {
-        $this->curl->expects($this->once())->method('post')->with(
-            $this->anything(),
-            '{"locale":"sr","selectedPointId":"Euro5  14","selectedCarrier":"cityexpress"}'
-        );
-        $this->respond(200, ['embedUrl' => self::EMBED_URL]);
-
-        $this->client->create('sr', null, null, $this->point());
-    }
-
-    public function testAsksAgainWithoutThePointWhenMilyRefusesTheRequest(): void
-    {
-        $sent = [];
-        $this->curl->method('post')->willReturnCallback(function (string $url, string $body) use (&$sent): void {
-            $sent[] = $body;
-        });
-        $timeouts = [];
-        $this->curl->method('setTimeout')->willReturnCallback(function (int $seconds) use (&$timeouts): void {
-            $timeouts[] = $seconds;
-        });
-        $this->curl->method('getStatus')->willReturnOnConsecutiveCalls(400, 200);
-        $this->curl->method('getBody')->willReturnOnConsecutiveCalls(
-            json_encode(['error' => 'invalid_request']),
-            json_encode(['embedUrl' => self::EMBED_URL])
-        );
-        $this->expectLogWithout('invalid_request');
-
-        $session = $this->client->create('sr', null, 'basic', $this->point());
-
-        $this->assertSame(self::EMBED_URL, $session->getEmbedUrl());
-        $this->assertTrue($session->isPointRefused());
-        $this->assertSame(
-            [
-                '{"locale":"sr","milyAnalytics":"basic","selectedPointId":"Euro5  14","selectedCarrier":"cityexpress"}',
-                '{"locale":"sr","milyAnalytics":"basic"}',
-            ],
-            $sent
-        );
-        // Both requests share one timeout.
-        $this->assertSame(10, $timeouts[0]);
-        $this->assertLessThan(10, $timeouts[1]);
-        $this->assertGreaterThanOrEqual(1, $timeouts[1]);
-    }
-
-    public function testFailsOnceWhenTheRequestWithoutThePointIsRefusedToo(): void
-    {
-        $this->curl->expects($this->exactly(2))->method('post');
-        $this->respond(400, ['error' => 'invalid_request']);
-
-        try {
-            $this->client->create('sr', null, null, $this->point());
-            $this->fail('Expected a SessionException');
-        } catch (SessionException $e) {
-            $this->assertSame('invalid_request', $e->getErrorCode());
-        }
-    }
-
-    public function testAsksOnlyOnceWhenARequestWithoutAPointIsRefused(): void
-    {
-        $this->curl->expects($this->once())->method('post');
-        $this->respond(400, ['error' => 'invalid_request']);
-
-        $this->expectException(SessionException::class);
-        $this->client->create('sr');
-    }
-
-    private function point(): Point
-    {
-        return new Point(['id' => 'Euro5  14', 'carrier' => 'cityexpress']);
     }
 
     public function testFailsOnNetworkErrorOrTimeout(): void

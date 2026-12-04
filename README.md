@@ -70,9 +70,7 @@ picked, also when the shopper changes it after the checkout saved the shipping i
 A picked point stays until the shopper picks another. After a reload the checkout shows the point
 saved on the quote, with "Change pickup point"; opening the widget again leaves it in place.
 Another shipping method sets the point aside, so its order has none, and coming back to the
-pickup method on the same page brings it back. The module sends the saved point with every
-session; the widget opens with no point marked. If Mily refuses the point, the checkout drops it
-and the shopper picks another.
+pickup method on the same page brings it back. The widget opens with no point marked.
 
 ## Where the point is
 

@@ -12,7 +12,6 @@ use Magento\Framework\Controller\Result\JsonFactory;
 use Mily\OohWidget\Controller\Adminhtml\Connection\Test;
 use Mily\OohWidget\Model\SessionClient;
 use Mily\OohWidget\Model\SessionException;
-use Mily\OohWidget\Model\WidgetSession;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -50,7 +49,7 @@ class TestTest extends TestCase
     public function testReportsAWorkingKeyForTheWebsite(): void
     {
         $client = $this->createMock(SessionClient::class);
-        $client->expects($this->once())->method('create')->with('en', 2)->willReturn(new WidgetSession('https://w.example/#s=t'));
+        $client->expects($this->once())->method('create')->with('en', 2)->willReturn('https://w.example/#s=t');
 
         $this->controller($client, '2')->execute();
 
@@ -61,7 +60,7 @@ class TestTest extends TestCase
     public function testUsesTheDefaultScopeWithoutAWebsite(): void
     {
         $client = $this->createMock(SessionClient::class);
-        $client->expects($this->once())->method('create')->with('en', 0)->willReturn(new WidgetSession('https://w.example/'));
+        $client->expects($this->once())->method('create')->with('en', 0)->willReturn('https://w.example/');
 
         $this->controller($client, null)->execute();
     }
