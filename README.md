@@ -67,8 +67,9 @@ and keeps the point already picked or, without one, asks the shopper to choose a
 method. The order has the last point
 picked, also when the shopper changes it after the checkout saved the shipping information.
 
-A picked point stays until the shopper picks another. After a reload the checkout shows the point
-saved on the quote, with "Change pickup point"; opening the widget again leaves it in place.
+A picked point stays until the shopper picks another. It is saved on the quote as soon as it is
+picked, so after a reload, also before "Next", the checkout shows it with "Change pickup point";
+opening the widget again leaves it in place.
 Another shipping method sets the point aside, so its order has none, and coming back to the
 pickup method on the same page brings it back. The widget opens with no point marked.
 
