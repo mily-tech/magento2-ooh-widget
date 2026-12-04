@@ -256,6 +256,9 @@ define([
                 if (sequence !== self.mountSequence) {
                     return;
                 }
+                if (data.pointRefused === true) {
+                    self.point(null);
+                }
                 try {
                     self.widgetOrigin = new URL(data.embedUrl).origin;
                 } catch (e) {

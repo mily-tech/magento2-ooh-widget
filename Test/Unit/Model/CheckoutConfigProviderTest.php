@@ -20,9 +20,13 @@ class CheckoutConfigProviderTest extends TestCase
     /**
      * @param bool $enabled
      * @param array<string, mixed> $quoteData the quote's columns
+     * @param Session|null $checkoutSession
      */
-    private function provider(bool $enabled, array $quoteData = []): CheckoutConfigProvider
-    {
+    private function provider(
+        bool $enabled,
+        array $quoteData = [],
+        ?Session $checkoutSession = null
+    ): CheckoutConfigProvider {
         $store = $this->createStub(StoreInterface::class);
         $store->method('getWebsiteId')->willReturn(2);
         $storeManager = $this->createStub(StoreManagerInterface::class);
@@ -41,8 +45,10 @@ class CheckoutConfigProviderTest extends TestCase
             static fn (string $route): string => 'https://shop.example/' . $route . '/'
         );
 
-        $checkoutSession = $this->createStub(Session::class);
-        $checkoutSession->method('getQuote')->willReturn(new DataObject($quoteData));
+        if ($checkoutSession === null) {
+            $checkoutSession = $this->createStub(Session::class);
+            $checkoutSession->method('getQuote')->willReturn(new DataObject($quoteData));
+        }
 
         $pointFactory = $this->createStub(PointInterfaceFactory::class);
         $pointFactory->method('create')->willReturnCallback(
@@ -108,8 +114,14 @@ class CheckoutConfigProviderTest extends TestCase
         );
     }
 
-    public function testGivesOnlyTheSwitchWhenDisabled(): void
+    public function testGivesOnlyTheSwitchWhenDisabledAndLoadsNoQuote(): void
     {
-        $this->assertSame(['milyOoh' => ['enabled' => false]], $this->provider(false)->getConfig());
+        $checkoutSession = $this->createMock(Session::class);
+        $checkoutSession->expects($this->never())->method('getQuote');
+
+        $this->assertSame(
+            ['milyOoh' => ['enabled' => false]],
+            $this->provider(false, [], $checkoutSession)->getConfig()
+        );
     }
 }

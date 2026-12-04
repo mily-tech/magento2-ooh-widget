@@ -64,7 +64,9 @@ class SessionClientTest extends TestCase
         );
         $this->respond(200, ['embedUrl' => self::EMBED_URL, 'expiresAt' => '2026-11-19T14:00:00Z']);
 
-        $this->assertSame(self::EMBED_URL, $this->client->create('sr'));
+        $session = $this->client->create('sr');
+        $this->assertSame(self::EMBED_URL, $session->getEmbedUrl());
+        $this->assertFalse($session->isPointRefused());
         $this->assertSame('Bearer ' . self::API_KEY, $headers['Authorization']);
         $this->assertSame('application/json', $headers['Content-Type']);
     }
@@ -132,11 +134,21 @@ class SessionClientTest extends TestCase
         $this->curl->method('post')->willReturnCallback(function (string $url, string $body) use (&$sent): void {
             $sent[] = $body;
         });
+        $timeouts = [];
+        $this->curl->method('setTimeout')->willReturnCallback(function (int $seconds) use (&$timeouts): void {
+            $timeouts[] = $seconds;
+        });
         $this->curl->method('getStatus')->willReturnOnConsecutiveCalls(400, 200);
-        $this->curl->method('getBody')->willReturn(json_encode(['embedUrl' => self::EMBED_URL]));
-        $this->logger->expects($this->never())->method('warning');
+        $this->curl->method('getBody')->willReturnOnConsecutiveCalls(
+            json_encode(['error' => 'invalid_request']),
+            json_encode(['embedUrl' => self::EMBED_URL])
+        );
+        $this->expectLogWithout('invalid_request');
 
-        $this->assertSame(self::EMBED_URL, $this->client->create('sr', null, 'basic', $this->point()));
+        $session = $this->client->create('sr', null, 'basic', $this->point());
+
+        $this->assertSame(self::EMBED_URL, $session->getEmbedUrl());
+        $this->assertTrue($session->isPointRefused());
         $this->assertSame(
             [
                 '{"locale":"sr","milyAnalytics":"basic","selectedPointId":"Euro5  14","selectedCarrier":"cityexpress"}',
@@ -144,6 +156,23 @@ class SessionClientTest extends TestCase
             ],
             $sent
         );
+        // Both requests share one timeout.
+        $this->assertSame(10, $timeouts[0]);
+        $this->assertLessThan(10, $timeouts[1]);
+        $this->assertGreaterThanOrEqual(1, $timeouts[1]);
+    }
+
+    public function testFailsOnceWhenTheRequestWithoutThePointIsRefusedToo(): void
+    {
+        $this->curl->expects($this->exactly(2))->method('post');
+        $this->respond(400, ['error' => 'invalid_request']);
+
+        try {
+            $this->client->create('sr', null, null, $this->point());
+            $this->fail('Expected a SessionException');
+        } catch (SessionException $e) {
+            $this->assertSame('invalid_request', $e->getErrorCode());
+        }
     }
 
     public function testAsksOnlyOnceWhenARequestWithoutAPointIsRefused(): void

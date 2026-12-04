@@ -15,13 +15,14 @@ const EMBED_URL = 'https://widget.example/?client=shop#s=token';
  * @param {string} [options.display] the shop's setting: 'inline' or 'window'
  * @param {boolean} [options.desktop] whether the device has a mouse
  * @param {Object|null} [options.savedPoint] the point the quote has when the page loads
+ * @param {string[]} [options.shippingMethods] the methods that show the widget
  */
-function setUp({ display = 'inline', desktop = true, savedPoint = null } = {}) {
+function setUp({ display = 'inline', desktop = true, savedPoint = null, shippingMethods = ['pickup_pickup'] } = {}) {
     const env = browser({
         checkoutConfig: {
             milyOoh: {
                 enabled: true,
-                shippingMethods: ['pickup_pickup'],
+                shippingMethods,
                 display,
                 heightDesktop: '600px',
                 heightMobile: '85vh',
@@ -193,6 +194,34 @@ describe('pickup-point view, a point picked earlier', () => {
 
         assert.equal(t.pickupPoint.point().id, 'A');
         assert.equal(t.view.status(), 'point-kept');
+
+        // The button stays: opening the window again tries a new session.
+        t.view.openWindow();
+        assert.equal(t.sessions(), 2);
+    });
+
+    it('drops a point Mily refuses, so the shopper picks another', () => {
+        const t = setUp({ display: 'window', savedPoint: point('A') });
+        t.quote.shippingMethod(PICKUP);
+        t.view.openWindow();
+
+        t.answerSession({ embedUrl: EMBED_URL, pointRefused: true });
+
+        assert.equal(t.pickupPoint.point(), null);
+        assert.equal(t.view.buttonLabel(), 'Select pickup point');
+
+        t.quote.shippingMethod(HOME);
+        t.quote.shippingMethod(PICKUP);
+        assert.equal(t.pickupPoint.point(), null, 'the refused point does not come back');
+    });
+
+    it('keeps the point between two methods that show the widget', () => {
+        const t = setUp({ display: 'window', savedPoint: point('A'), shippingMethods: ['pickup_pickup', 'locker_locker'] });
+        t.quote.shippingMethod(PICKUP);
+
+        t.quote.shippingMethod({ carrier_code: 'locker', method_code: 'locker' });
+
+        assert.equal(t.pickupPoint.point().id, 'A');
     });
 
     it('sets the point aside for another method and brings it back with the widget method', () => {

@@ -19,7 +19,8 @@ use Mily\OohWidget\Model\ShopperCart;
 /**
  * POST /mily_ooh/session/create: a widget session for the checkout.
  *
- * Answers { embedUrl }, or 503 { error: "unavailable" }. Never cached: the URL carries the session token.
+ * Answers { embedUrl }, with pointRefused: true when Mily refused the saved point, or
+ * 503 { error: "unavailable" }. Never cached: the URL carries the session token.
  * Magento accepts a frontend POST only as an XMLHttpRequest, which another site cannot send, or
  * with the form key. Only a shopper with items in the cart gets a session, so the endpoint cannot
  * be used to spend the shop's request limit at Mily.
@@ -72,7 +73,7 @@ class Create implements HttpPostActionInterface
         $this->session->writeClose();
 
         try {
-            $embedUrl = $this->sessionClient->create(
+            $widgetSession = $this->sessionClient->create(
                 $this->config->getWidgetLocale((int)$store->getId()),
                 $websiteId,
                 $this->consent->normalize($this->request->getParam('milyAnalytics')),
@@ -82,7 +83,11 @@ class Create implements HttpPostActionInterface
             return $this->unavailable($result);
         }
 
-        $result->setData(['embedUrl' => $embedUrl]);
+        $data = ['embedUrl' => $widgetSession->getEmbedUrl()];
+        if ($widgetSession->isPointRefused()) {
+            $data['pointRefused'] = true;
+        }
+        $result->setData($data);
 
         return $result;
     }
