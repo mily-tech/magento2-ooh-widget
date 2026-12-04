@@ -11,6 +11,7 @@ use Magento\Framework\Session\SessionManagerInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Mily\OohWidget\Model\Config;
 use Mily\OohWidget\Model\Consent;
+use Mily\OohWidget\Model\OrderPoint;
 use Mily\OohWidget\Model\SessionClient;
 use Mily\OohWidget\Model\SessionException;
 use Mily\OohWidget\Model\ShopperCart;
@@ -34,6 +35,7 @@ class Create implements HttpPostActionInterface
      * @param Consent $consent
      * @param ShopperCart $shopperCart
      * @param SessionManagerInterface $session
+     * @param OrderPoint $savedPoint
      */
     public function __construct(
         private readonly JsonFactory $jsonFactory,
@@ -43,7 +45,8 @@ class Create implements HttpPostActionInterface
         private readonly RequestInterface $request,
         private readonly Consent $consent,
         private readonly ShopperCart $shopperCart,
-        private readonly SessionManagerInterface $session
+        private readonly SessionManagerInterface $session,
+        private readonly OrderPoint $savedPoint
     ) {
     }
 
@@ -58,9 +61,11 @@ class Create implements HttpPostActionInterface
         $store = $this->storeManager->getStore();
         $websiteId = (int)$store->getWebsiteId();
 
-        if (!$this->config->isEnabled($websiteId) || $this->shopperCart->get() === null) {
+        $quote = $this->config->isEnabled($websiteId) ? $this->shopperCart->get() : null;
+        if ($quote === null) {
             return $this->unavailable($result);
         }
+        $savedPoint = $this->savedPoint->get($quote);
 
         // Up to SessionClient's timeout at Mily: a locking session handler would hold the
         // shopper's other checkout requests meanwhile. Nothing below writes to the session.
@@ -70,7 +75,8 @@ class Create implements HttpPostActionInterface
             $embedUrl = $this->sessionClient->create(
                 $this->config->getWidgetLocale((int)$store->getId()),
                 $websiteId,
-                $this->consent->normalize($this->request->getParam('milyAnalytics'))
+                $this->consent->normalize($this->request->getParam('milyAnalytics')),
+                $savedPoint
             );
         } catch (SessionException $e) {
             return $this->unavailable($result);
