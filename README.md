@@ -69,7 +69,8 @@ picked, also when the shopper changes it after the checkout saved the shipping i
 A picked point stays until the shopper picks another. After a reload the checkout shows the point
 saved on the quote, with "Change pickup point"; opening the widget again leaves it in place.
 Another shipping method sets the point aside, so its order has none, and coming back to the
-pickup method on the same page brings it back.
+pickup method on the same page brings it back. The widget itself opens with no point marked: the
+module sends it the saved point with every session, and the widget does not show it yet.
 
 ## Where the point is
 
