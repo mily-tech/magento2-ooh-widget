@@ -8,7 +8,7 @@ use Mily\OohWidget\Api\Data\PointInterface;
 use Mily\OohWidget\Api\Data\PointInterfaceFactory;
 
 /**
- * Reads the pickup point saved on an order.
+ * Reads the pickup point saved on an order, or on a quote, which has the same columns.
  */
 class OrderPoint
 {

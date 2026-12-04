@@ -8,7 +8,10 @@ define(['ko'], function (ko) {
         /** True while a shipping method that shows the widget is selected. */
         required: ko.observable(false),
 
-        /** The point from the last mily:point-selected, or null. */
+        /**
+         * The point the order goes to: from the last mily:point-selected or, after a reload, the
+         * quote. Null without one and while a method without the widget is selected.
+         */
         point: ko.observable(null),
 
         /**

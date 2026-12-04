@@ -66,6 +66,11 @@ no point is refused. If the widget cannot load, it hides
 and asks the shopper to choose another delivery method. The order has the last point
 picked, also when the shopper changes it after the checkout saved the shipping information.
 
+A picked point stays until the shopper picks another. After a reload the checkout shows the point
+saved on the quote, with "Change pickup point"; opening the widget again leaves it in place.
+Another shipping method sets the point aside, so its order has none, and coming back to the
+pickup method on the same page brings it back.
+
 ## Where the point is
 
 On the quote and the order, in `mily_point_id`, `mily_point_carrier`, `mily_point_name`,

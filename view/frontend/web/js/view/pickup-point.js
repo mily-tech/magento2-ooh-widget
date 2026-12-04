@@ -2,9 +2,9 @@
  * Shows the Mily pickup point widget under the shipping methods when the shopper selects one of
  * the configured methods, and keeps the point they pick.
  *
- * Follows the widget's integration rules: every mount starts with no point, messages are trusted
- * only from the widget's own iframe and origin, token-expired mounts again, unavailable hides it
- * and keeps a point already selected.
+ * Follows the widget's integration rules: messages are trusted only from the widget's own iframe
+ * and origin, token-expired mounts again, unavailable hides it. A picked point stays until the
+ * shopper picks another, also over a reload; another shipping method only sets it aside.
  */
 define([
     'jquery',
@@ -83,6 +83,8 @@ define([
             this.status = ko.observable('idle'); // idle, loading, ready, unavailable, point-kept
             this.iframeSrc = ko.observable('');
             this.point = pickupPoint.point;
+            // The point while a method without the widget is selected; at first the quote's own.
+            this.pointSetAside = config.point || null;
             // Until the container is measured: the page is at least as wide as the widget.
             this.height = ko.observable(heightFor(window.innerWidth));
             this.pointLabel = ko.pureComputed(function () {
@@ -140,19 +142,28 @@ define([
         },
 
         /**
-         * Mounts the widget for a configured method, unmounts it for any other.
+         * Mounts the widget for a configured method, unmounts it for any other. The point is set
+         * aside for another method, whose order carries none, and comes back with a configured one.
          *
          * @param {Object|null} method
          */
         onMethodChange: function (method) {
             var code = methodCode(method),
-                show = config.enabled === true && code !== null && config.shippingMethods.indexOf(code) !== -1;
+                show = config.enabled === true && code !== null && config.shippingMethods.indexOf(code) !== -1,
+                wasShown = this.visible();
 
             if (code === this.currentMethod) {
                 return;
             }
             this.currentMethod = code;
             this.visible(show);
+
+            if (show && !wasShown) {
+                this.point(this.pointSetAside);
+            } else if (!show && wasShown) {
+                this.pointSetAside = this.point();
+                this.point(null);
+            }
 
             if (!show) {
                 this.unmount();
@@ -200,8 +211,8 @@ define([
         },
 
         /**
-         * Opens the window, loading the widget the first time. A widget already loaded keeps the
-         * point the shopper picked.
+         * Opens the window, loading the widget the first time. A widget already loaded still shows
+         * the point the shopper picked.
          */
         openWindow: function () {
             if (!this.isMounted()) {
@@ -221,7 +232,8 @@ define([
         },
 
         /**
-         * Loads the widget with a new session. Clears the point first.
+         * Loads the widget with a new session. It starts with no point chosen; the point picked
+         * before stays until the shopper picks another.
          */
         mount: function () {
             var self = this,
@@ -261,34 +273,26 @@ define([
         },
 
         /**
-         * Removes the widget and, unless told to keep it, the point; a session request still
-         * running is ignored.
+         * Removes the widget; a session request still running is ignored.
          *
-         * @param {Boolean} [keepPoint]
          * @return {Number} the new mount sequence
          */
-        unmount: function (keepPoint) {
+        unmount: function () {
             this.mountSequence += 1;
             this.iframeSrc('');
             this.iframe = null;
             this.widgetOrigin = null;
-
-            if (!keepPoint) {
-                this.point(null);
-            }
             this.status('idle');
 
             return this.mountSequence;
         },
 
         /**
-         * The widget cannot be used: hide it. A point already selected stays valid when the
-         * widget says so; without one the shopper chooses another method.
-         *
-         * @param {Boolean} [keepPoint]
+         * The widget cannot be used: hide it. A point already selected stays valid; without one
+         * the shopper chooses another method.
          */
-        markUnavailable: function (keepPoint) {
-            this.unmount(keepPoint);
+        markUnavailable: function () {
+            this.unmount();
             this.status(this.point() ? 'point-kept' : 'unavailable');
             this.closeWindow();
         },
@@ -326,7 +330,7 @@ define([
                     break;
 
                 case 'mily:unavailable':
-                    this.markUnavailable(true);
+                    this.markUnavailable();
                     break;
             }
         },
