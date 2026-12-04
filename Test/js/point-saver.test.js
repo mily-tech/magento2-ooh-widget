@@ -199,6 +199,17 @@ describe('point-saver', () => {
         assert.equal(state(saved), 'rejected');
     });
 
+    it('does not send again the point the quote already has', () => {
+        const t = setUp({ point: point('A') });
+
+        t.pickupPoint.point(point('A'));
+        assert.deepEqual(t.saves(), []);
+        assert.equal(state(t.saver.whenSaved()), 'resolved');
+
+        t.pickupPoint.point(point('B'));
+        assert.deepEqual(t.saves(), ['B']);
+    });
+
     it('lets an order without a picked point through', () => {
         const t = setUp();
 

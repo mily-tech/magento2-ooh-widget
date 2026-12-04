@@ -14,7 +14,8 @@ define([
 
     var config = (window.checkoutConfig || {}).milyOoh || {},
         SAVE_TIMEOUT_MS = 15000,
-        savedKey = null,
+        // The point the quote has when the page loads.
+        savedKey = key(config.point || null),
         failedKey = null,
         saving = false,
         shippingSaves = 0,

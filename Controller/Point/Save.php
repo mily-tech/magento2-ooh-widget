@@ -10,7 +10,6 @@ use Magento\Framework\Controller\Result\Json as JsonResult;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Serialize\Serializer\Json;
-use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\ResourceModel\Quote as QuoteResource;
 use Magento\Store\Model\StoreManagerInterface;
 use Mily\OohWidget\Model\Config;
@@ -21,9 +20,10 @@ use Mily\OohWidget\Model\ShopperCart;
 /**
  * POST /mily_ooh/point/save: the point the shopper picked.
  *
- * Answers { saved }: false when the quote's saved shipping method does not show the widget, and
- * the point then arrives with the shipping information. A malformed point answers 400 and the
- * saved one stays.
+ * Saved whatever shipping method the quote has, so a reload before the checkout saves the method
+ * still shows the point. Saving another method clears it, and an order for another method does not
+ * carry it. Answers { saved }: false without a cart or when the module is off. A malformed point
+ * answers 400 and the saved one stays.
  */
 class Save implements HttpPostActionInterface
 {
@@ -57,7 +57,8 @@ class Save implements HttpPostActionInterface
         $result = $this->jsonFactory->create();
         $result->setHeader('Cache-Control', 'no-store', true);
 
-        $quote = $this->quoteShowingTheWidget();
+        $websiteId = (int)$this->storeManager->getStore()->getWebsiteId();
+        $quote = $this->config->isEnabled($websiteId) ? $this->shopperCart->get() : null;
         try {
             $columns = $quote ? $this->pointValidator->toColumns($this->point()) : null;
         } catch (LocalizedException $e) {
@@ -77,23 +78,6 @@ class Save implements HttpPostActionInterface
         $result->setData(['saved' => $columns !== null]);
 
         return $result;
-    }
-
-    /**
-     * The shopper's quote, when its saved shipping method shows the widget.
-     *
-     * @return Quote|null
-     */
-    private function quoteShowingTheWidget(): ?Quote
-    {
-        $websiteId = (int)$this->storeManager->getStore()->getWebsiteId();
-        $quote = $this->config->isEnabled($websiteId) ? $this->shopperCart->get() : null;
-        if ($quote === null) {
-            return null;
-        }
-        $method = $quote->getShippingAddress()->getShippingMethod();
-
-        return in_array($method, $this->config->getShippingMethods($websiteId), true) ? $quote : null;
     }
 
     /**

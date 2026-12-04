@@ -1,8 +1,6 @@
 <div class="mily-ooh-pickup-point" data-bind="visible: visible, afterRender: observeWidth.bind($data)">
     <!-- ko if: inWindow -->
-    <!-- ko if: status() !== 'point-kept' -->
     <button type="button" class="action secondary" data-bind="click: openWindow, text: buttonLabel"></button>
-    <!-- /ko -->
     <div data-bind="afterRender: initWindow.bind($data)">
         <!-- ko template: 'Mily_OohWidget/pickup-point-frame' --><!-- /ko -->
     </div>

@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { browser, ko, load, observable, pickupPointModel } = require('./harness');
+const { browser, ko, load, observable, pickupPointModel, point } = require('./harness');
 
 const PICKUP = { carrier_code: 'pickup', method_code: 'pickup' };
 const HOME = { carrier_code: 'flatrate', method_code: 'flatrate' };
@@ -14,17 +14,20 @@ const EMBED_URL = 'https://widget.example/?client=shop#s=token';
  * @param {Object} options
  * @param {string} [options.display] the shop's setting: 'inline' or 'window'
  * @param {boolean} [options.desktop] whether the device has a mouse
+ * @param {Object|null} [options.savedPoint] the point the quote has when the page loads
+ * @param {string[]} [options.shippingMethods] the methods that show the widget
  */
-function setUp({ display = 'inline', desktop = true } = {}) {
+function setUp({ display = 'inline', desktop = true, savedPoint = null, shippingMethods = ['pickup_pickup'] } = {}) {
     const env = browser({
         checkoutConfig: {
             milyOoh: {
                 enabled: true,
-                shippingMethods: ['pickup_pickup'],
+                shippingMethods,
                 display,
                 heightDesktop: '600px',
                 heightMobile: '85vh',
-                sessionUrl: '/mily_ooh/session/create'
+                sessionUrl: '/mily_ooh/session/create',
+                point: savedPoint
             }
         }
     });
@@ -133,6 +136,95 @@ describe('pickup-point view, in the checkout', () => {
 
         assert.equal(t.view.status(), 'unavailable');
         assert.equal(t.view.iframeSrc(), '');
+    });
+});
+
+describe('pickup-point view, a point picked earlier', () => {
+    it('shows the point the quote has after a reload, without loading the widget in a window', () => {
+        const t = setUp({ display: 'window', savedPoint: point('A') });
+
+        assert.equal(t.pickupPoint.point(), null, 'no point until a method that shows the widget is selected');
+
+        t.quote.shippingMethod(PICKUP);
+        assert.equal(t.pickupPoint.point().id, 'A');
+        assert.equal(t.view.pointLabel(), 'Point A, Ulica 1, Beograd');
+        assert.equal(t.view.buttonLabel(), 'Change pickup point');
+        assert.equal(t.sessions(), 0);
+    });
+
+    it('keeps the point when the widget loads, until the shopper picks another', () => {
+        const t = setUp({ display: 'window', savedPoint: point('A') });
+        t.quote.shippingMethod(PICKUP);
+
+        t.view.openWindow();
+        t.loadWidget();
+        assert.equal(t.pickupPoint.point().id, 'A');
+
+        t.message({ type: 'mily:point-selected', id: 'B', carrier: 'test-carrier', name: 'Point B' });
+        assert.equal(t.pickupPoint.point().id, 'B');
+    });
+
+    it('keeps the point in the checkout too, where the widget loads with the page', () => {
+        const t = setUp({ savedPoint: point('A') });
+
+        t.quote.shippingMethod(PICKUP);
+
+        assert.equal(t.sessions(), 1);
+        assert.equal(t.pickupPoint.point().id, 'A');
+    });
+
+    it('keeps the point while an expired session is replaced', () => {
+        const t = setUp();
+        t.quote.shippingMethod(PICKUP);
+        t.loadWidget();
+        t.message({ type: 'mily:point-selected', id: 'A', carrier: 'test-carrier', name: 'Point A' });
+
+        t.message({ type: 'mily:token-expired' });
+
+        assert.equal(t.sessions(), 2);
+        assert.equal(t.pickupPoint.point().id, 'A');
+    });
+
+    it('keeps the point when no new session can be created', () => {
+        const t = setUp({ display: 'window', savedPoint: point('A') });
+        t.quote.shippingMethod(PICKUP);
+        t.view.openWindow();
+
+        t.answerSession({ embedUrl: 'not a url' });
+
+        assert.equal(t.pickupPoint.point().id, 'A');
+        assert.equal(t.view.status(), 'point-kept');
+
+        // The button stays: opening the window again tries a new session.
+        t.view.openWindow();
+        assert.equal(t.sessions(), 2);
+    });
+
+    it('keeps the point between two methods that show the widget', () => {
+        const t = setUp({ display: 'window', savedPoint: point('A'), shippingMethods: ['pickup_pickup', 'locker_locker'] });
+        t.quote.shippingMethod(PICKUP);
+
+        t.quote.shippingMethod({ carrier_code: 'locker', method_code: 'locker' });
+
+        assert.equal(t.pickupPoint.point().id, 'A');
+    });
+
+    it('sets the point aside for another method and brings it back with the widget method', () => {
+        const t = setUp({ display: 'window' });
+        t.quote.shippingMethod(PICKUP);
+        t.view.openWindow();
+        t.loadWidget();
+        t.message({ type: 'mily:point-selected', id: 'A', carrier: 'test-carrier', name: 'Point A' });
+
+        t.quote.shippingMethod(HOME);
+        assert.equal(t.pickupPoint.point(), null, 'an order with another method carries no point');
+
+        t.quote.shippingMethod({ carrier_code: 'tablerate', method_code: 'bestway' });
+        assert.equal(t.pickupPoint.point(), null);
+
+        t.quote.shippingMethod(PICKUP);
+        assert.equal(t.pickupPoint.point().id, 'A');
+        assert.equal(t.view.buttonLabel(), 'Change pickup point');
     });
 });
 

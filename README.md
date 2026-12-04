@@ -63,8 +63,15 @@ When the shopper selects one of the configured shipping methods, the widget open
 shipping methods, or, with Widget on a desktop set to a window, a "Select pickup point" button
 does; the window closes on a pick. "Next" stays blocked until they pick a point, and an order with such a method and
 no point is refused. If the widget cannot load, it hides
-and asks the shopper to choose another delivery method. The order has the last point
+and keeps the point already picked or, without one, asks the shopper to choose another delivery
+method. The order has the last point
 picked, also when the shopper changes it after the checkout saved the shipping information.
+
+A picked point stays until the shopper picks another. It is saved on the quote as soon as it is
+picked, so after a reload, also before "Next", the checkout shows it with "Change pickup point";
+opening the widget again leaves it in place.
+Another shipping method sets the point aside, so its order has none, and coming back to the
+pickup method on the same page brings it back. The widget opens with no point marked.
 
 ## Where the point is
 

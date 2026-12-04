@@ -70,7 +70,6 @@ class SaveTest extends TestCase
         });
 
         $this->config = $this->createMock(Config::class);
-        $this->config->method('getShippingMethods')->with(2)->willReturn(['flatrate_flatrate']);
         $this->request = $this->createMock(HttpRequest::class);
         $this->quote = $this->createMock(Quote::class);
         $this->checkoutSession = $this->createMock(CheckoutSession::class);
@@ -126,7 +125,7 @@ class SaveTest extends TestCase
         $this->assertInstanceOf(HttpPostActionInterface::class, $this->controller());
     }
 
-    public function testSavesOnlyThePointOnAnActiveQuoteWithAConfiguredMethod(): void
+    public function testSavesOnlyThePointOnTheActiveQuote(): void
     {
         $this->givenACheckout();
         $this->connection->expects($this->once())->method('update')->with(
@@ -152,12 +151,28 @@ class SaveTest extends TestCase
         $this->assertSame('no-store', $this->headers['Cache-Control']);
     }
 
-    public function testLeavesAQuoteWithAnotherMethodAlone(): void
+    /**
+     * The two-step checkout saves the method on "Next": a reload before that still has the point.
+     */
+    #[DataProvider('unsavedMethodProvider')]
+    public function testSavesThePointBeforeTheCheckoutSavesTheMethod(string $shippingMethod): void
     {
-        $this->givenACheckout('freeshipping_freeshipping');
-        $this->expectNotSaved();
+        $this->givenACheckout($shippingMethod);
+        $this->connection->expects($this->once())->method('update');
+        $this->result->expects($this->once())->method('setData')->with(['saved' => true]);
 
         $this->controller()->execute();
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function unsavedMethodProvider(): array
+    {
+        return [
+            'no method yet' => [''],
+            'another method' => ['freeshipping_freeshipping'],
+        ];
     }
 
     public function testLeavesTheQuoteAloneWhenDisabled(): void
