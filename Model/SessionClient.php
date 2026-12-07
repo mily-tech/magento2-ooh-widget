@@ -5,6 +5,7 @@ namespace Mily\OohWidget\Model;
 
 use Magento\Framework\HTTP\Client\CurlFactory;
 use Magento\Framework\Serialize\Serializer\Json;
+use Mily\OohWidget\Api\Data\PointInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -37,11 +38,16 @@ class SessionClient
      * @param string $locale Widget language, e.g. `sr`
      * @param int|null $websiteId Website whose key to use; the current one when null
      * @param string|null $milyAnalytics The shopper's consent, normalized by Consent; not sent when null
+     * @param PointInterface|null $savedPoint The point the shopper picked before; the widget opens it
      * @return string
      * @throws SessionException
      */
-    public function create(string $locale, ?int $websiteId = null, ?string $milyAnalytics = null): string
-    {
+    public function create(
+        string $locale,
+        ?int $websiteId = null,
+        ?string $milyAnalytics = null,
+        ?PointInterface $savedPoint = null
+    ): string {
         $apiKey = $this->config->getApiKey($websiteId);
         if ($apiKey === '') {
             throw $this->fail('missing_api_key', null);
@@ -55,6 +61,10 @@ class SessionClient
         $body = ['locale' => $locale];
         if ($milyAnalytics !== null) {
             $body['milyAnalytics'] = $milyAnalytics;
+        }
+        if ($savedPoint !== null && (string)$savedPoint->getCarrier() !== '') {
+            $body['selectedPointId'] = $savedPoint->getId();
+            $body['selectedCarrier'] = $savedPoint->getCarrier();
         }
 
         try {

@@ -175,6 +175,43 @@ class SaveTest extends TestCase
         ];
     }
 
+    public function testClearsTheSavedPointTheWidgetFoundGone(): void
+    {
+        $this->givenACheckout('flatrate_flatrate', 'raw:{"clear":true}');
+        $this->connection->expects($this->once())->method('update')->with(
+            'quote',
+            (new PointValidator())->emptyColumns(),
+            ['entity_id = ?' => 7, 'is_active = ?' => 1]
+        );
+        $this->result->expects($this->once())->method('setData')->with(['saved' => false]);
+        $this->result->expects($this->never())->method('setHttpResponseCode');
+
+        $this->controller()->execute();
+    }
+
+    #[DataProvider('noCartProvider')]
+    public function testClearsNothingWithoutACart(bool $enabled, int $itemsCount): void
+    {
+        $this->quote->method('getId')->willReturn(7);
+        $this->quote->method('getItemsCount')->willReturn($itemsCount);
+        $this->config->method('isEnabled')->willReturn($enabled);
+        $this->request->method('getContent')->willReturn('{"clear":true}');
+        $this->expectNotSaved();
+
+        $this->controller()->execute();
+    }
+
+    /**
+     * @return array<string, array{bool, int}>
+     */
+    public static function noCartProvider(): array
+    {
+        return [
+            'module off' => [false, 1],
+            'empty cart' => [true, 0],
+        ];
+    }
+
     public function testLeavesTheQuoteAloneWhenDisabled(): void
     {
         $this->config->method('isEnabled')->willReturn(false);
@@ -229,6 +266,7 @@ class SaveTest extends TestCase
             'a field that is not text' => [['id' => ['BG-2'], 'carrier' => 'dexpress']],
             'a body that is not JSON' => ['raw:point[id]=BG-2'],
             'an empty body' => ['raw:'],
+            'a clear that is not true' => ['raw:{"clear":"true"}'],
         ];
     }
 

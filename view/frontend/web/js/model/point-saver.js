@@ -86,6 +86,21 @@ define([
         });
     }
 
+    /**
+     * @param {Object} body
+     * @return {jQuery.jqXHR}
+     */
+    function post(body) {
+        return $.ajax({
+            url: config.pointUrl,
+            type: 'POST',
+            dataType: 'json',
+            timeout: SAVE_TIMEOUT_MS,
+            contentType: 'application/json',
+            data: JSON.stringify(body)
+        });
+    }
+
     function save() {
         var point = pickupPoint.point(),
             pointKey = key(point),
@@ -97,14 +112,7 @@ define([
         saving = true;
         shippingSavedMeanwhile = false;
 
-        $.ajax({
-            url: config.pointUrl,
-            type: 'POST',
-            dataType: 'json',
-            timeout: SAVE_TIMEOUT_MS,
-            contentType: 'application/json',
-            data: JSON.stringify({point: pickupPoint.toRequest(point)})
-        }).done(function (data) {
+        post({point: pickupPoint.toRequest(point)}).done(function (data) {
             failedKey = null;
 
             if (data && data.saved === true) {
@@ -163,6 +171,15 @@ define([
         return result.promise();
     }
 
+    /**
+     * Clears the point on the quote: the widget found it gone. One try; a point left there is
+     * found gone again on the next load.
+     */
+    function forget() {
+        savedKey = null;
+        post({clear: true});
+    }
+
     pickupPoint.point.subscribe(save);
 
     $(document).on('ajaxSend', function (event, xhr, settings) {
@@ -185,6 +202,7 @@ define([
     });
 
     return {
-        whenSaved: whenSaved
+        whenSaved: whenSaved,
+        forget: forget
     };
 });

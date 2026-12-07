@@ -143,6 +143,20 @@ describe('point-saver', () => {
         assert.deepEqual(t.saves(), ['A']);
     });
 
+    it('clears the point on the quote when asked to forget it, and saves the same point again', () => {
+        const t = setUp();
+        t.pickupPoint.point(point('A'));
+        t.last().succeed({ saved: true });
+
+        t.pickupPoint.point(null);
+        t.saver.forget();
+        assert.deepEqual(t.last().body, { clear: true });
+
+        t.pickupPoint.point(point('A'));
+        assert.equal(t.env.requests.length, 3);
+        assert.equal(t.last().body.point.id, 'A');
+    });
+
     it('sends a failed save once more, then stops', () => {
         const t = setUp();
         t.pickupPoint.point(point('A'));

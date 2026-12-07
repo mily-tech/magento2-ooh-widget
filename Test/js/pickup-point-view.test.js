@@ -53,6 +53,9 @@ function setUp({ display = 'inline', desktop = true, savedPoint = null, shipping
 
     const pickupPoint = pickupPointModel(env);
     const quote = { shippingMethod: observable(null) };
+    let forgotten = 0;
+    // The point saver: done at once, unless a test holds it.
+    let saved = env.$.Deferred().resolve();
     const definition = load('js/view/pickup-point.js', env, {
         ko,
         uiComponent: { extend: (component) => component },
@@ -62,7 +65,10 @@ function setUp({ display = 'inline', desktop = true, savedPoint = null, shipping
         'mage/translate': (text) => text,
         'Magento_Ui/js/modal/modal': () => {},
         'mage/cookies': {},
-        'Mily_OohWidget/js/model/point-saver': {}
+        'Mily_OohWidget/js/model/point-saver': {
+            whenSaved: () => saved.promise(),
+            forget: () => { forgotten += 1; }
+        }
     }, { ResizeObserver, URL });
 
     const view = Object.create(definition);
@@ -82,6 +88,10 @@ function setUp({ display = 'inline', desktop = true, savedPoint = null, shipping
         pickupPoint,
         quote,
         windowCommands,
+        /** How often the saved point was cleared on the quote. */
+        forgotten: () => forgotten,
+        /** Holds the point saver until the returned Deferred is resolved or rejected. */
+        holdSave: () => { saved = env.$.Deferred(); return saved; },
         sessions: () => env.requests.length,
         /** The widget's container gets this width. */
         resize: (width) => resizeObservers.forEach((callback) => callback([{ contentRect: { width } }])),
@@ -198,6 +208,72 @@ describe('pickup-point view, a point picked earlier', () => {
         // The button stays: opening the window again tries a new session.
         t.view.openWindow();
         assert.equal(t.sessions(), 2);
+    });
+
+    it('drops a point the widget finds gone, on the quote too', () => {
+        const t = setUp({ display: 'window', savedPoint: point('A') });
+        t.quote.shippingMethod(PICKUP);
+        t.view.openWindow();
+        t.loadWidget();
+
+        t.message({ type: 'mily:point-not-found' });
+
+        assert.equal(t.pickupPoint.point(), null);
+        assert.equal(t.view.buttonLabel(), 'Select pickup point');
+        assert.equal(t.forgotten(), 1);
+
+        t.quote.shippingMethod(HOME);
+        t.quote.shippingMethod(PICKUP);
+        assert.equal(t.pickupPoint.point(), null, 'the point does not come back');
+    });
+
+    it('keeps a point picked after the session started when the widget finds the earlier one gone', () => {
+        const t = setUp({ display: 'window', savedPoint: point('A') });
+        t.quote.shippingMethod(PICKUP);
+        t.view.openWindow();
+        t.loadWidget();
+        t.message({ type: 'mily:point-selected', id: 'B', carrier: 'test-carrier', name: 'Point B' });
+
+        t.message({ type: 'mily:point-not-found' });
+
+        assert.equal(t.pickupPoint.point().id, 'B');
+        assert.equal(t.forgotten(), 0);
+    });
+
+    it('asks for a session once the point the shopper sees is saved, so the widget opens that one', () => {
+        const t = setUp();
+        t.quote.shippingMethod(PICKUP);
+        t.loadWidget();
+        t.message({ type: 'mily:point-selected', id: 'B', carrier: 'test-carrier', name: 'Point B' });
+        const save = t.holdSave();
+
+        t.message({ type: 'mily:token-expired' });
+        assert.equal(t.sessions(), 1, 'no session while the point is being saved');
+        assert.equal(t.view.status(), 'loading');
+
+        save.resolve();
+        assert.equal(t.sessions(), 2);
+    });
+
+    it('asks for a session also when the point could not be saved', () => {
+        const t = setUp();
+        const save = t.holdSave();
+        t.quote.shippingMethod(PICKUP);
+
+        save.reject();
+
+        assert.equal(t.sessions(), 1);
+    });
+
+    it('asks for no session when the widget is removed while the point is being saved', () => {
+        const t = setUp();
+        const save = t.holdSave();
+        t.quote.shippingMethod(PICKUP);
+
+        t.quote.shippingMethod(HOME);
+        save.resolve();
+
+        assert.equal(t.sessions(), 0);
     });
 
     it('keeps the point between two methods that show the widget', () => {

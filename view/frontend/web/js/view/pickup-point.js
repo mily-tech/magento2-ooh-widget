@@ -4,7 +4,8 @@
  *
  * Follows the widget's integration rules: messages are trusted only from the widget's own iframe
  * and origin, token-expired mounts again, unavailable hides it. A picked point stays until the
- * shopper picks another, also over a reload; another shipping method only sets it aside.
+ * shopper picks another or the widget finds it gone, also over a reload; another shipping method
+ * only sets it aside.
  */
 define([
     'jquery',
@@ -16,8 +17,8 @@ define([
     'mage/translate',
     'Magento_Ui/js/modal/modal',
     'mage/cookies',
-    'Mily_OohWidget/js/model/point-saver' // starts saving picked points
-], function ($, ko, Component, quote, pickupPoint, consent, $t, modal) {
+    'Mily_OohWidget/js/model/point-saver' // also starts saving picked points
+], function ($, ko, Component, quote, pickupPoint, consent, $t, modal, cookies, pointSaver) {
     'use strict';
 
     var config = window.checkoutConfig.milyOoh || {},
@@ -106,6 +107,8 @@ define([
             this.windowElement = null;
             this.widgetOrigin = null;
             this.mountSequence = 0;
+            // The point the widget's session was asked for with.
+            this.sessionPoint = null;
             this.currentMethod = null;
 
             window.addEventListener('message', this.onMessage.bind(this));
@@ -232,19 +235,34 @@ define([
         },
 
         /**
-         * Loads the widget with a new session. It starts with no point chosen; the point picked
-         * before stays until the shopper picks another.
+         * Loads the widget with a new session. It opens the point saved on the quote, so the
+         * session waits until the point the shopper sees is saved; the point picked before stays
+         * until the shopper picks another or the widget finds it gone.
          */
         mount: function () {
             var self = this,
-                sequence = this.unmount(),
+                sequence = this.unmount();
+
+            this.status('loading');
+            pointSaver.whenSaved().always(function () {
+                if (sequence === self.mountSequence) {
+                    self.requestSession(sequence);
+                }
+            });
+        },
+
+        /**
+         * @param {Number} sequence the mount it is for
+         */
+        requestSession: function (sequence) {
+            var self = this,
                 data = {'form_key': $.mage.cookies.get('form_key')},
                 milyAnalytics = consent();
 
             if (typeof milyAnalytics === 'string') {
                 data.milyAnalytics = milyAnalytics;
             }
-            this.status('loading');
+            this.sessionPoint = this.point();
 
             $.ajax({
                 url: config.sessionUrl,
@@ -322,6 +340,14 @@ define([
                     if (typeof message.id === 'string' && typeof message.carrier === 'string') {
                         this.point(pickPoint(message));
                         this.closeWindow();
+                    }
+                    break;
+
+                case 'mily:point-not-found':
+                    // The message names no point: a point picked since is not the one gone.
+                    if (this.point() === this.sessionPoint) {
+                        this.point(null);
+                        pointSaver.forget();
                     }
                     break;
 
