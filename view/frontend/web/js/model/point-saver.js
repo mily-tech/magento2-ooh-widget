@@ -86,6 +86,21 @@ define([
         });
     }
 
+    /**
+     * @param {Object} body
+     * @return {jQuery.jqXHR}
+     */
+    function post(body) {
+        return $.ajax({
+            url: config.pointUrl,
+            type: 'POST',
+            dataType: 'json',
+            timeout: SAVE_TIMEOUT_MS,
+            contentType: 'application/json',
+            data: JSON.stringify(body)
+        });
+    }
+
     function save() {
         var point = pickupPoint.point(),
             pointKey = key(point),
@@ -97,14 +112,7 @@ define([
         saving = true;
         shippingSavedMeanwhile = false;
 
-        $.ajax({
-            url: config.pointUrl,
-            type: 'POST',
-            dataType: 'json',
-            timeout: SAVE_TIMEOUT_MS,
-            contentType: 'application/json',
-            data: JSON.stringify({point: pickupPoint.toRequest(point)})
-        }).done(function (data) {
+        post({point: pickupPoint.toRequest(point)}).done(function (data) {
             failedKey = null;
 
             if (data && data.saved === true) {
@@ -169,14 +177,7 @@ define([
      */
     function forget() {
         savedKey = null;
-        $.ajax({
-            url: config.pointUrl,
-            type: 'POST',
-            dataType: 'json',
-            timeout: SAVE_TIMEOUT_MS,
-            contentType: 'application/json',
-            data: JSON.stringify({clear: true})
-        });
+        post({clear: true});
     }
 
     pickupPoint.point.subscribe(save);
