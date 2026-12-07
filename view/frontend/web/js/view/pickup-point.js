@@ -107,6 +107,8 @@ define([
             this.windowElement = null;
             this.widgetOrigin = null;
             this.mountSequence = 0;
+            // The point the widget's session was asked for with.
+            this.sessionPoint = null;
             this.currentMethod = null;
 
             window.addEventListener('message', this.onMessage.bind(this));
@@ -260,6 +262,7 @@ define([
             if (typeof milyAnalytics === 'string') {
                 data.milyAnalytics = milyAnalytics;
             }
+            this.sessionPoint = this.point();
 
             $.ajax({
                 url: config.sessionUrl,
@@ -341,8 +344,11 @@ define([
                     break;
 
                 case 'mily:point-not-found':
-                    this.point(null);
-                    pointSaver.forget();
+                    // The message names no point: a point picked since is not the one gone.
+                    if (this.point() === this.sessionPoint) {
+                        this.point(null);
+                        pointSaver.forget();
+                    }
                     break;
 
                 case 'mily:token-expired':

@@ -227,6 +227,19 @@ describe('pickup-point view, a point picked earlier', () => {
         assert.equal(t.pickupPoint.point(), null, 'the point does not come back');
     });
 
+    it('keeps a point picked after the session started when the widget finds the earlier one gone', () => {
+        const t = setUp({ display: 'window', savedPoint: point('A') });
+        t.quote.shippingMethod(PICKUP);
+        t.view.openWindow();
+        t.loadWidget();
+        t.message({ type: 'mily:point-selected', id: 'B', carrier: 'test-carrier', name: 'Point B' });
+
+        t.message({ type: 'mily:point-not-found' });
+
+        assert.equal(t.pickupPoint.point().id, 'B');
+        assert.equal(t.forgotten(), 0);
+    });
+
     it('asks for a session once the point the shopper sees is saved, so the widget opens that one', () => {
         const t = setUp();
         t.quote.shippingMethod(PICKUP);
