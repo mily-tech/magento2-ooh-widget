@@ -19,7 +19,8 @@ use Mily\OohWidget\Model\ShopperCart;
 /**
  * POST /mily_ooh/session/create: a widget session for the checkout.
  *
- * Answers { embedUrl }, for a widget that opens the point saved on the cart, or 503 { error: "unavailable" }. Never cached: the URL carries the session token.
+ * Answers { embedUrl }, for a widget that opens the point saved on the cart, or
+ * 503 { error: "unavailable" }. Never cached: the URL carries the session token.
  * Magento accepts a frontend POST only as an XMLHttpRequest, which another site cannot send, or
  * with the form key. Only a shopper with items in the cart gets a session, so the endpoint cannot
  * be used to spend the shop's request limit at Mily.

@@ -233,19 +233,33 @@ define([
         },
 
         /**
-         * Loads the widget with a new session. It opens the point saved on the quote; the point
-         * picked before stays until the shopper picks another.
+         * Loads the widget with a new session. It opens the point saved on the quote, so the
+         * session waits until the point the shopper sees is saved; the point picked before stays
+         * until the shopper picks another or the widget finds it gone.
          */
         mount: function () {
             var self = this,
-                sequence = this.unmount(),
+                sequence = this.unmount();
+
+            this.status('loading');
+            pointSaver.whenSaved().always(function () {
+                if (sequence === self.mountSequence) {
+                    self.requestSession(sequence);
+                }
+            });
+        },
+
+        /**
+         * @param {Number} sequence the mount it is for
+         */
+        requestSession: function (sequence) {
+            var self = this,
                 data = {'form_key': $.mage.cookies.get('form_key')},
                 milyAnalytics = consent();
 
             if (typeof milyAnalytics === 'string') {
                 data.milyAnalytics = milyAnalytics;
             }
-            this.status('loading');
 
             $.ajax({
                 url: config.sessionUrl,
