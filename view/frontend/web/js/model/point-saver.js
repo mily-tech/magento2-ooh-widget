@@ -163,6 +163,22 @@ define([
         return result.promise();
     }
 
+    /**
+     * Clears the point on the quote: the widget found it gone. One try; a point left there is
+     * found gone again on the next load.
+     */
+    function forget() {
+        savedKey = null;
+        $.ajax({
+            url: config.pointUrl,
+            type: 'POST',
+            dataType: 'json',
+            timeout: SAVE_TIMEOUT_MS,
+            contentType: 'application/json',
+            data: JSON.stringify({clear: true})
+        });
+    }
+
     pickupPoint.point.subscribe(save);
 
     $(document).on('ajaxSend', function (event, xhr, settings) {
@@ -185,6 +201,7 @@ define([
     });
 
     return {
-        whenSaved: whenSaved
+        whenSaved: whenSaved,
+        forget: forget
     };
 });

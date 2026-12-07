@@ -53,6 +53,7 @@ function setUp({ display = 'inline', desktop = true, savedPoint = null, shipping
 
     const pickupPoint = pickupPointModel(env);
     const quote = { shippingMethod: observable(null) };
+    let forgotten = 0;
     const definition = load('js/view/pickup-point.js', env, {
         ko,
         uiComponent: { extend: (component) => component },
@@ -62,7 +63,7 @@ function setUp({ display = 'inline', desktop = true, savedPoint = null, shipping
         'mage/translate': (text) => text,
         'Magento_Ui/js/modal/modal': () => {},
         'mage/cookies': {},
-        'Mily_OohWidget/js/model/point-saver': {}
+        'Mily_OohWidget/js/model/point-saver': { forget: () => { forgotten += 1; } }
     }, { ResizeObserver, URL });
 
     const view = Object.create(definition);
@@ -82,6 +83,8 @@ function setUp({ display = 'inline', desktop = true, savedPoint = null, shipping
         pickupPoint,
         quote,
         windowCommands,
+        /** How often the saved point was cleared on the quote. */
+        forgotten: () => forgotten,
         sessions: () => env.requests.length,
         /** The widget's container gets this width. */
         resize: (width) => resizeObservers.forEach((callback) => callback([{ contentRect: { width } }])),
@@ -198,6 +201,23 @@ describe('pickup-point view, a point picked earlier', () => {
         // The button stays: opening the window again tries a new session.
         t.view.openWindow();
         assert.equal(t.sessions(), 2);
+    });
+
+    it('drops a point the widget finds gone, on the quote too', () => {
+        const t = setUp({ display: 'window', savedPoint: point('A') });
+        t.quote.shippingMethod(PICKUP);
+        t.view.openWindow();
+        t.loadWidget();
+
+        t.message({ type: 'mily:point-not-found' });
+
+        assert.equal(t.pickupPoint.point(), null);
+        assert.equal(t.view.buttonLabel(), 'Select pickup point');
+        assert.equal(t.forgotten(), 1);
+
+        t.quote.shippingMethod(HOME);
+        t.quote.shippingMethod(PICKUP);
+        assert.equal(t.pickupPoint.point(), null, 'the point does not come back');
     });
 
     it('keeps the point between two methods that show the widget', () => {

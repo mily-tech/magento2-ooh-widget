@@ -23,7 +23,8 @@ use Mily\OohWidget\Model\ShopperCart;
  * Saved whatever shipping method the quote has, so a reload before the checkout saves the method
  * still shows the point. Saving another method clears it, and an order for another method does not
  * carry it. Answers { saved }: false without a cart or when the module is off. A malformed point
- * answers 400 and the saved one stays.
+ * answers 400 and the saved one stays. `{ clear: true }` clears the saved point: the widget
+ * found it gone.
  */
 class Save implements HttpPostActionInterface
 {
@@ -59,8 +60,14 @@ class Save implements HttpPostActionInterface
 
         $websiteId = (int)$this->storeManager->getStore()->getWebsiteId();
         $quote = $this->config->isEnabled($websiteId) ? $this->shopperCart->get() : null;
+        $body = $this->body();
+        $clears = ($body['clear'] ?? null) === true;
         try {
-            $columns = $quote ? $this->pointValidator->toColumns($this->point()) : null;
+            $columns = match (true) {
+                $quote === null => null,
+                $clears => $this->pointValidator->emptyColumns(),
+                default => $this->pointValidator->toColumns($this->point($body)),
+            };
         } catch (LocalizedException $e) {
             $result->setHttpResponseCode(400);
             $columns = null;
@@ -75,24 +82,36 @@ class Save implements HttpPostActionInterface
                 ['entity_id = ?' => (int)$quote->getId(), 'is_active = ?' => 1]
             );
         }
-        $result->setData(['saved' => $columns !== null]);
+        $result->setData(['saved' => $columns !== null && !$clears]);
 
         return $result;
     }
 
     /**
-     * The point from the JSON body, `{ point: { … } }`.
+     * The JSON body, `{ point: { … } }` or `{ clear: true }`; anything else is an empty array.
      *
-     * @return Point|null
+     * @return array<mixed>
      */
-    private function point(): ?Point
+    private function body(): array
     {
         try {
             $body = $this->json->unserialize((string)$this->request->getContent());
         } catch (InvalidArgumentException $e) {
-            return null;
+            return [];
         }
-        $data = is_array($body) ? ($body['point'] ?? null) : null;
+
+        return is_array($body) ? $body : [];
+    }
+
+    /**
+     * The point in the body, or null when it is not one.
+     *
+     * @param array<mixed> $body
+     * @return Point|null
+     */
+    private function point(array $body): ?Point
+    {
+        $data = $body['point'] ?? null;
 
         return is_array($data) ? new Point($data) : null;
     }

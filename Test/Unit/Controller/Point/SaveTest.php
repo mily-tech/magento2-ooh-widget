@@ -175,6 +175,20 @@ class SaveTest extends TestCase
         ];
     }
 
+    public function testClearsTheSavedPointTheWidgetFoundGone(): void
+    {
+        $this->givenACheckout('flatrate_flatrate', 'raw:{"clear":true}');
+        $this->connection->expects($this->once())->method('update')->with(
+            'quote',
+            (new PointValidator())->emptyColumns(),
+            ['entity_id = ?' => 7, 'is_active = ?' => 1]
+        );
+        $this->result->expects($this->once())->method('setData')->with(['saved' => false]);
+        $this->result->expects($this->never())->method('setHttpResponseCode');
+
+        $this->controller()->execute();
+    }
+
     public function testLeavesTheQuoteAloneWhenDisabled(): void
     {
         $this->config->method('isEnabled')->willReturn(false);

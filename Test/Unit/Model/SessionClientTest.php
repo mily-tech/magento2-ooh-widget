@@ -7,6 +7,7 @@ use Magento\Framework\HTTP\Client\Curl;
 use Magento\Framework\HTTP\Client\CurlFactory;
 use Magento\Framework\Serialize\Serializer\Json;
 use Mily\OohWidget\Model\Config;
+use Mily\OohWidget\Model\Point;
 use Mily\OohWidget\Model\SessionClient;
 use Mily\OohWidget\Model\SessionException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -112,6 +113,25 @@ class SessionClientTest extends TestCase
         $this->respond(200, ['embedUrl' => self::EMBED_URL]);
 
         $this->client->create('sr', null, 'basic,location');
+    }
+
+    public function testSendsThePointTheShopperPickedBefore(): void
+    {
+        $this->curl->expects($this->once())->method('post')->with(
+            $this->anything(),
+            '{"locale":"sr","selectedPointId":"Euro5  14","selectedCarrier":"cityexpress"}'
+        );
+        $this->respond(200, ['embedUrl' => self::EMBED_URL]);
+
+        $this->client->create('sr', null, null, new Point(['id' => 'Euro5  14', 'carrier' => 'cityexpress']));
+    }
+
+    public function testLeavesOutASavedPointWithoutACarrier(): void
+    {
+        $this->curl->expects($this->once())->method('post')->with($this->anything(), '{"locale":"sr"}');
+        $this->respond(200, ['embedUrl' => self::EMBED_URL]);
+
+        $this->client->create('sr', null, null, new Point(['id' => 'Euro5  14']));
     }
 
     public function testFailsOnNetworkErrorOrTimeout(): void

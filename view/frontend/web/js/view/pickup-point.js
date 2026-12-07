@@ -4,7 +4,8 @@
  *
  * Follows the widget's integration rules: messages are trusted only from the widget's own iframe
  * and origin, token-expired mounts again, unavailable hides it. A picked point stays until the
- * shopper picks another, also over a reload; another shipping method only sets it aside.
+ * shopper picks another or the widget finds it gone, also over a reload; another shipping method
+ * only sets it aside.
  */
 define([
     'jquery',
@@ -16,8 +17,8 @@ define([
     'mage/translate',
     'Magento_Ui/js/modal/modal',
     'mage/cookies',
-    'Mily_OohWidget/js/model/point-saver' // starts saving picked points
-], function ($, ko, Component, quote, pickupPoint, consent, $t, modal) {
+    'Mily_OohWidget/js/model/point-saver' // also starts saving picked points
+], function ($, ko, Component, quote, pickupPoint, consent, $t, modal, cookies, pointSaver) {
     'use strict';
 
     var config = window.checkoutConfig.milyOoh || {},
@@ -232,8 +233,8 @@ define([
         },
 
         /**
-         * Loads the widget with a new session. It starts with no point chosen; the point picked
-         * before stays until the shopper picks another.
+         * Loads the widget with a new session. It opens the point saved on the quote; the point
+         * picked before stays until the shopper picks another.
          */
         mount: function () {
             var self = this,
@@ -323,6 +324,11 @@ define([
                         this.point(pickPoint(message));
                         this.closeWindow();
                     }
+                    break;
+
+                case 'mily:point-not-found':
+                    this.point(null);
+                    pointSaver.forget();
                     break;
 
                 case 'mily:token-expired':
