@@ -71,7 +71,7 @@
                 <field id="height_desktop" translate="label comment" type="text" sortOrder="50"
                        showInDefault="1" showInWebsite="1">
                     <label>Widget height on desktop</label>
-                    <comment>px, vh or %, e.g. 600px. For a widget in the checkout at least 720px wide.</comment>
+                    <comment>px, vh or %, e.g. 800px. For a widget in the checkout at least 720px wide.</comment>
                 </field>
                 <field id="height_mobile" translate="label comment" type="text" sortOrder="60"
                        showInDefault="1" showInWebsite="1">

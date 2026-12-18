@@ -47,7 +47,7 @@ Enabled,Enabled
 "In a window","In a window"
 "Change pickup point","Change pickup point"
 "Widget height on desktop","Widget height on desktop"
-"px, vh or %, e.g. 600px. For a widget in the checkout at least 720px wide.","px, vh or %, e.g. 600px. For a widget in the checkout at least 720px wide."
+"px, vh or %, e.g. 800px. For a widget in the checkout at least 720px wide.","px, vh or %, e.g. 800px. For a widget in the checkout at least 720px wide."
 "Widget height on a phone","Widget height on a phone"
 "px, vh or %, e.g. 85vh. For a narrower widget, on a desktop too.","px, vh or %, e.g. 85vh. For a narrower widget, on a desktop too."
 Advanced,Advanced

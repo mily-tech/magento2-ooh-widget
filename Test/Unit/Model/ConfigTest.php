@@ -132,7 +132,7 @@ class ConfigTest extends TestCase
     {
         $this->assertSame('700px', $this->config([Config::XML_HEIGHT_DESKTOP => '700px'])->getHeightDesktop());
         $this->assertSame(
-            '600px',
+            '800px',
             $this->config([Config::XML_HEIGHT_DESKTOP => '1px; color: red'])->getHeightDesktop()
         );
         $this->assertSame('90%', $this->config([Config::XML_HEIGHT_MOBILE => '90%'])->getHeightMobile());

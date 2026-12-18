@@ -382,7 +382,7 @@ describe('pickup-point view, in a window', () => {
 
         t.resize(400);
 
-        assert.equal(t.view.frameHeight(), 'min(720px, calc(100vh - 220px))');
+        assert.equal(t.view.frameHeight(), 'min(800px, calc(100vh - 220px))');
     });
 
     it('is not used on a phone: the widget shows in the checkout', () => {

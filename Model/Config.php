@@ -38,7 +38,7 @@ class Config
 
     private const DEFAULT_API_URL = 'https://api.app.milytech.com';
     private const DEFAULT_WIDGET_ORIGIN = 'https://ooh-widget.milytech.com';
-    private const DEFAULT_HEIGHT_DESKTOP = '600px';
+    private const DEFAULT_HEIGHT_DESKTOP = '800px';
     private const DEFAULT_HEIGHT_MOBILE = '85vh';
 
     /**
