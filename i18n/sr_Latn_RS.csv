@@ -47,7 +47,7 @@ Enabled,Uključeno
 "In a window","U prozoru"
 "Change pickup point","Promeni mesto preuzimanja"
 "Widget height on desktop","Visina widgeta na računaru"
-"px, vh or %, e.g. 600px. For a widget in the checkout at least 720px wide.","px, vh ili %, npr. 600px. Za widget u checkout-u širok najmanje 720px."
+"px, vh or %, e.g. 800px. For a widget in the checkout at least 720px wide.","px, vh ili %, npr. 800px. Za widget u checkout-u širok najmanje 720px."
 "Widget height on a phone","Visina widgeta na telefonu"
 "px, vh or %, e.g. 85vh. For a narrower widget, on a desktop too.","px, vh ili %, npr. 85vh. Za uži widget, i na računaru."
 Advanced,Napredno
